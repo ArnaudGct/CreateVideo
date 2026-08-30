@@ -41,6 +41,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Models/Client.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Models/FileNode.swift"
         },
         {
@@ -58,6 +62,10 @@
         {
           "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Models/Template.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift"
         },
         {
           "kind" : "file",
@@ -81,7 +89,27 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientDatabaseView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientStructureEditorView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientTemplateSyncView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/ClientInputRow.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FinderClickableRow.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FolderPickerSheet.swift"
         },
         {
           "kind" : "file",
@@ -109,6 +137,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/UpdateSheetView.swift"
         },
         {
@@ -133,23 +165,31 @@
       "moduleOutputPath" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/Modules/App.swiftmodule",
       "objects" : [
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/CreateVideoApp.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/Client.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FileNode.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/GithubRelease.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ProjectConfiguration.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ProjectParameter.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/Template.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientService.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FileManagerService.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/PreferencesService.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/TemplateEngineService.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/UpdateManager.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/CreateVideoViewModel.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientDatabaseView.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientStructureEditorView.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientTemplateSyncView.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientInputRow.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FinderClickableRow.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FolderPickerSheet.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/PathRowView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ConfigurationZoneView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/DashboardView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ExecutionZoneView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/TemplateEditorView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/TemplateListView.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/TemplateManagerView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/UpdateSheetView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/resource_bundle_accessor.swift.o"
       ],
@@ -202,6 +242,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/Client.swift.o"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FileNode.swift.o"
         },
         {
@@ -219,6 +263,10 @@
         {
           "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/Template.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientService.swift.o"
         },
         {
           "kind" : "file",
@@ -242,7 +290,27 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientDatabaseView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientStructureEditorView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientTemplateSyncView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientInputRow.swift.o"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FinderClickableRow.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FolderPickerSheet.swift.o"
         },
         {
           "kind" : "file",
@@ -270,6 +338,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/TemplateManagerView.swift.o"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/UpdateSheetView.swift.o"
         },
         {
@@ -284,23 +356,31 @@
       "prepareForIndexing" : false,
       "sources" : [
         "/Users/arnaudgct/Desktop/CreateVideo/CreateVideoApp.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Models/Client.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Models/FileNode.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Models/GithubRelease.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectConfiguration.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectParameter.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Models/Template.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Services/FileManagerService.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Services/PreferencesService.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Services/TemplateEngineService.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Services/UpdateManager.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/ViewModels/CreateVideoViewModel.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientDatabaseView.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientStructureEditorView.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientTemplateSyncView.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/ClientInputRow.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FinderClickableRow.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FolderPickerSheet.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/PathRowView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/ConfigurationZoneView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/DashboardView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/ExecutionZoneView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateListView.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/UpdateSheetView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/DerivedSources/resource_bundle_accessor.swift"
       ],
@@ -320,23 +400,31 @@
       "createvideo",
       "-c",
       "/Users/arnaudgct/Desktop/CreateVideo/CreateVideoApp.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Models/Client.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Models/FileNode.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Models/GithubRelease.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectConfiguration.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectParameter.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Models/Template.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Services/FileManagerService.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Services/PreferencesService.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Services/TemplateEngineService.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Services/UpdateManager.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/ViewModels/CreateVideoViewModel.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientDatabaseView.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientStructureEditorView.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientTemplateSyncView.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/ClientInputRow.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FinderClickableRow.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FolderPickerSheet.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/PathRowView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/ConfigurationZoneView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/DashboardView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/ExecutionZoneView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateListView.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/UpdateSheetView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/DerivedSources/resource_bundle_accessor.swift",
       "-I",
@@ -414,6 +502,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Models/Client.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Models/FileNode.swift"
         },
         {
@@ -431,6 +523,10 @@
         {
           "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Models/Template.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift"
         },
         {
           "kind" : "file",
@@ -454,7 +550,27 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientDatabaseView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientStructureEditorView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientTemplateSyncView.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/ClientInputRow.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FinderClickableRow.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FolderPickerSheet.swift"
         },
         {
           "kind" : "file",
@@ -482,6 +598,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/UpdateSheetView.swift"
         },
         {
@@ -497,6 +617,30 @@
         {
           "kind" : "virtual",
           "name" : "<link-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/Client.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientDatabaseView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientInputRow.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientService.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientStructureEditorView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/ClientTemplateSyncView.swift.o"
         },
         {
           "kind" : "file",
@@ -529,6 +673,10 @@
         {
           "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FinderClickableRow.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/FolderPickerSheet.swift.o"
         },
         {
           "kind" : "file",
@@ -565,6 +713,10 @@
         {
           "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/TemplateListView.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/release/App.build/TemplateManagerView.swift.o"
         },
         {
           "kind" : "file",
