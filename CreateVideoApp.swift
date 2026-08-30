@@ -16,11 +16,21 @@ struct CreateVideoApp: App {
         }
         .commands {
             // Commandes clavier globales
-            CommandGroup(replacing: .newItem) {
-                Button("Nouveau Projet") {
-                    // Action
+            CommandMenu("Navigation") {
+                Button("Créer") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SwitchToProjectTab"), object: nil)
                 }
-                .keyboardShortcut("n", modifiers: [.command])
+                .keyboardShortcut("1", modifiers: [.command])
+                
+                Button("Base Templates") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SwitchToTemplatesTab"), object: nil)
+                }
+                .keyboardShortcut("2", modifiers: [.command])
+                
+                Button("Base Clients") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SwitchToClientsTab"), object: nil)
+                }
+                .keyboardShortcut("3", modifiers: [.command])
             }
             CommandGroup(after: .appInfo) {
                 Button("Rechercher des mises à jour...") {

@@ -1,3 +1,9 @@
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Client.swift.o
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientDatabaseView.swift.o
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientInputRow.swift.o
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.swift.o
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientStructureEditorView.swift.o
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientTemplateSyncView.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ConfigurationZoneView.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/CreateVideoApp.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/CreateVideoViewModel.swift.o
@@ -6,6 +12,7 @@
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FileManagerService.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FileNode.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FinderClickableRow.swift.o
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FolderPickerSheet.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/GithubRelease.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/PathRowView.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/PreferencesService.swift.o
@@ -15,6 +22,7 @@
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateEditorView.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateEngineService.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateListView.swift.o
+/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateManagerView.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/UpdateManager.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/UpdateSheetView.swift.o
 /Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/resource_bundle_accessor.swift.o

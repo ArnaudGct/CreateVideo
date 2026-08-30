@@ -14,6 +14,11 @@ public struct ProjectParameter: Identifiable, Codable, Equatable {
     public var isRequired: Bool
     public var type: ParameterType
     
+    public var isSystem: Bool {
+        let lower = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return lower == "client" || lower == "nom du projet" || lower == "projet"
+    }
+    
     public init(id: UUID = UUID(), name: String, defaultValue: String = "", isRequired: Bool = false, type: ParameterType = .text) {
         self.id = id
         self.name = name

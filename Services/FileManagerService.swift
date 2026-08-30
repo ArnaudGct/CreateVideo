@@ -39,7 +39,12 @@ public class FileManagerService {
             for url in contents {
                 var isDir: ObjCBool = false
                 if fileManager.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
-                    let template = Template(name: url.lastPathComponent, sourceURL: url)
+                    let name = url.lastPathComponent
+                    // Exclure les dossiers cachés ou dossiers système internes clients
+                    if name.hasPrefix(".") || name.lowercased().contains("clients") {
+                        continue
+                    }
+                    let template = Template(name: name, sourceURL: url)
                     templates.append(template)
                 }
             }
@@ -98,6 +103,23 @@ public class FileManagerService {
             return newURL
         } catch {
             print("Error creating template: \(error)")
+            return nil
+        }
+    }
+    
+    public func duplicateTemplate(source: Template) -> URL? {
+        let name = "\(source.name) (Copie)"
+        var newURL = defaultTemplatesDirectory.appendingPathComponent(name)
+        var counter = 2
+        while fileManager.fileExists(atPath: newURL.path) {
+            newURL = defaultTemplatesDirectory.appendingPathComponent("\(source.name) (Copie \(counter))")
+            counter += 1
+        }
+        do {
+            try fileManager.copyItem(at: source.sourceURL, to: newURL)
+            return newURL
+        } catch {
+            print("Error duplicating template: \(error)")
             return nil
         }
     }
@@ -203,6 +225,52 @@ public class FileManagerService {
             }
             return newURL
         } catch {
+            return nil
+        }
+    }
+    
+    public func moveItem(at sourceURL: URL, to destinationDirectory: URL, undoManager: UndoManager? = nil) -> URL? {
+        guard sourceURL != destinationDirectory else { return nil }
+        
+        let currentParent = sourceURL.deletingLastPathComponent().standardizedFileURL
+        let destStandard = destinationDirectory.standardizedFileURL
+        guard currentParent != destStandard else { return nil }
+        
+        // Empêcher de déplacer un dossier à l'intérieur de lui-même
+        if destStandard.path.hasPrefix(sourceURL.standardizedFileURL.path + "/") {
+            return nil
+        }
+        
+        var isDir: ObjCBool = false
+        guard fileManager.fileExists(atPath: destinationDirectory.path, isDirectory: &isDir), isDir.boolValue else {
+            return nil
+        }
+        
+        let originalName = sourceURL.lastPathComponent
+        var targetURL = destinationDirectory.appendingPathComponent(originalName)
+        
+        // Gérer les collisions de noms
+        let baseName = sourceURL.deletingPathExtension().lastPathComponent
+        let ext = sourceURL.pathExtension
+        var counter = 1
+        while fileManager.fileExists(atPath: targetURL.path) && targetURL != sourceURL {
+            let newName = ext.isEmpty ? "\(baseName) \(counter)" : "\(baseName) \(counter).\(ext)"
+            targetURL = destinationDirectory.appendingPathComponent(newName)
+            counter += 1
+        }
+        
+        do {
+            try fileManager.moveItem(at: sourceURL, to: targetURL)
+            
+            if let undo = undoManager {
+                undo.registerUndo(withTarget: self) { target in
+                    _ = target.moveItem(at: targetURL, to: currentParent, undoManager: undo)
+                }
+                undo.setActionName("Déplacer")
+            }
+            return targetURL
+        } catch {
+            print("Erreur déplacement: \(error)")
             return nil
         }
     }

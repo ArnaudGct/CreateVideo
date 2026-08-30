@@ -16,6 +16,11 @@ public class CreateVideoViewModel: ObservableObject {
     
     @Published public var parameters: [ProjectParameter] = []
     
+    // Base de données clients
+    @Published public var clients: [Client] = []
+    @Published public var selectedClient: Client?
+    @Published public var useCustomClientStructureIfAvailable: Bool = true
+    
     // Binding for DatePickers
     @Published public var dynamicDates: [UUID: Date] = [:]
     
@@ -39,10 +44,12 @@ public class CreateVideoViewModel: ObservableObject {
     
     private let fileSystem = FileManagerService.shared
     private let preferences = PreferencesService.shared
+    private let clientService = ClientService.shared
     private let engine = TemplateEngineService()
     
     public init() {
         loadTemplates()
+        loadClients()
         reloadPreferences()
         
         if let dest = preferences.lastDestinationURL {
@@ -106,8 +113,96 @@ public class CreateVideoViewModel: ObservableObject {
         }
     }
     
+    // MARK: - Clients & Suggestions
+    
+    public func loadClients() {
+        clients = clientService.getClients()
+        syncSelectedClientWithInput()
+    }
+    
+    public var clientParameter: ProjectParameter? {
+        parameters.first { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "client" }
+    }
+    
+    public func syncSelectedClientWithInput() {
+        guard let clientParam = clientParameter else { return }
+        let currentClientName = (config.dynamicValues[clientParam.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if currentClientName.isEmpty {
+            selectedClient = nil
+        } else {
+            selectedClient = clients.first { $0.name.localizedCaseInsensitiveCompare(currentClientName) == .orderedSame }
+        }
+    }
+    
+    public func updateClientInput(to name: String) {
+        guard let clientParam = clientParameter else { return }
+        config.dynamicValues[clientParam.id] = name
+        syncSelectedClientWithInput()
+    }
+    
+    public func selectClient(_ client: Client) {
+        updateClientInput(to: client.name)
+        selectedClient = client
+    }
+    
+    public func quickCreateClient(name: String) -> Client {
+        let created = clientService.createClient(name: name, notes: "", structureMode: .standard)
+        loadClients()
+        selectClient(created)
+        return created
+    }
+    
+    public func matchingClients(for query: String) -> [Client] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return clients
+        }
+        return clients.filter { $0.name.localizedCaseInsensitiveContains(trimmed) }
+    }
+    
+    public var isUsingCustomClientStructure: Bool {
+        guard let client = selectedClient, client.structureMode != .standard, useCustomClientStructureIfAvailable else {
+            return false
+        }
+        if client.structureMode == .fullyCustom {
+            return clientService.hasCustomStructure(for: client)
+        }
+        return true
+    }
+    
     public func generate() {
-        guard let template = selectedTemplate else {
+        var templateToUse: Template? = selectedTemplate
+        var customFilesToInject: [(sourceFileURL: URL, relativeFolderPath: String, targetFileName: String)] = []
+        
+        if let client = selectedClient, useCustomClientStructureIfAvailable {
+            switch client.structureMode {
+            case .templateSync:
+                if let syncedName = client.syncedTemplateName,
+                   let matchingTemplate = templates.first(where: { $0.name == syncedName }) {
+                    templateToUse = matchingTemplate
+                }
+                for customFile in client.customFiles {
+                    let storedURL = clientService.getStoredFileURL(for: client, customFile: customFile)
+                    if FileManager.default.fileExists(atPath: storedURL.path) {
+                        customFilesToInject.append((
+                            sourceFileURL: storedURL,
+                            relativeFolderPath: customFile.relativeFolderPath,
+                            targetFileName: customFile.targetFileName
+                        ))
+                    }
+                }
+                
+            case .fullyCustom:
+                if clientService.hasCustomStructure(for: client) {
+                    templateToUse = clientService.asTemplate(for: client)
+                }
+                
+            case .standard:
+                templateToUse = selectedTemplate
+            }
+        }
+        
+        guard let template = templateToUse else {
             errorMessage = "Veuillez sélectionner un template."
             return
         }
@@ -131,9 +226,16 @@ public class CreateVideoViewModel: ObservableObject {
         
         Task {
             do {
-                let url = try await engine.generateProject(from: template, config: config, parameters: parameters)
+                let url = try await engine.generateProject(
+                    from: template,
+                    config: config,
+                    parameters: parameters,
+                    customFilesToInject: customFilesToInject
+                )
                 
-                preferences.lastTemplateID = template.id.uuidString
+                if let selectedTemplateID = selectedTemplateID {
+                    preferences.lastTemplateID = selectedTemplateID.uuidString
+                }
                 
                 if openInFinderAfterCreation {
                     fileSystem.openInFinder(url: url)

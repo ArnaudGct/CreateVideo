@@ -9,6 +9,13 @@
     "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/CreateVideoApp.swiftdeps",
     "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/CreateVideoApp.dia"
   },
+  "/Users/arnaudgct/Desktop/CreateVideo/Models/Client.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Client.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Client.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Client~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Client.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Client.dia"
+  },
   "/Users/arnaudgct/Desktop/CreateVideo/Models/FileNode.swift": {
     "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FileNode.d",
     "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FileNode.swift.o",
@@ -43,6 +50,13 @@
     "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Template~partial.swiftmodule",
     "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Template.swiftdeps",
     "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Template.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.dia"
   },
   "/Users/arnaudgct/Desktop/CreateVideo/Services/FileManagerService.swift": {
     "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FileManagerService.d",
@@ -79,12 +93,47 @@
     "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/CreateVideoViewModel.swiftdeps",
     "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/CreateVideoViewModel.dia"
   },
+  "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientDatabaseView.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientDatabaseView.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientDatabaseView.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientDatabaseView~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientDatabaseView.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientDatabaseView.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientStructureEditorView.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientStructureEditorView.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientStructureEditorView.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientStructureEditorView~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientStructureEditorView.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientStructureEditorView.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Views/ClientTemplateSyncView.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientTemplateSyncView.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientTemplateSyncView.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientTemplateSyncView~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientTemplateSyncView.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientTemplateSyncView.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/ClientInputRow.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientInputRow.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientInputRow.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientInputRow~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientInputRow.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientInputRow.dia"
+  },
   "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FinderClickableRow.swift": {
     "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FinderClickableRow.d",
     "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FinderClickableRow.swift.o",
     "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FinderClickableRow~partial.swiftmodule",
     "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FinderClickableRow.swiftdeps",
     "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FinderClickableRow.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/FolderPickerSheet.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FolderPickerSheet.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FolderPickerSheet.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FolderPickerSheet~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FolderPickerSheet.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FolderPickerSheet.dia"
   },
   "/Users/arnaudgct/Desktop/CreateVideo/Views/Components/PathRowView.swift": {
     "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/PathRowView.d",
@@ -127,6 +176,13 @@
     "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateListView~partial.swiftmodule",
     "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateListView.swiftdeps",
     "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateListView.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateManagerView.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateManagerView.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateManagerView~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateManagerView.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateManagerView.dia"
   },
   "/Users/arnaudgct/Desktop/CreateVideo/Views/UpdateSheetView.swift": {
     "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/UpdateSheetView.d",

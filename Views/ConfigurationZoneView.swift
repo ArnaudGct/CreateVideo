@@ -50,7 +50,25 @@ public struct ConfigurationZoneView: View {
                 .padding(.vertical, 8)
                 
                 Table(viewModel.parameters, selection: $selectedParam) {
-                    TableColumn("Nom", value: \.name)
+                    TableColumn("Nom") { param in
+                        HStack(spacing: 6) {
+                            if param.isSystem {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                            }
+                            Text(param.name)
+                            if param.isSystem {
+                                Text("Système")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 1)
+                                    .background(Color.accentColor.opacity(0.15))
+                                    .foregroundColor(.accentColor)
+                                    .cornerRadius(3)
+                            }
+                        }
+                    }
                     TableColumn("Type") { param in
                         Text(param.type.rawValue)
                     }
@@ -62,6 +80,9 @@ public struct ConfigurationZoneView: View {
                 .background(Color(nsColor: .windowBackgroundColor))
                 
                 // Toolbar Ajout/Suppression
+                let selectedParamObj = viewModel.parameters.first(where: { $0.id == selectedParam })
+                let isSystemParam = selectedParamObj?.isSystem ?? false
+
                 HStack {
                     Button(action: {
                         let newParam = ProjectParameter(name: "Nouveau Champ")
@@ -75,7 +96,7 @@ public struct ConfigurationZoneView: View {
                     .buttonStyle(.plain)
                     
                     Button(action: {
-                        if let idToRemove = selectedParam {
+                        if let idToRemove = selectedParam, !isSystemParam {
                             selectedParam = nil
                             DispatchQueue.main.async {
                                 viewModel.parameters.removeAll { $0.id == idToRemove }
@@ -88,7 +109,8 @@ public struct ConfigurationZoneView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(selectedParam == nil)
+                    .disabled(selectedParam == nil || isSystemParam)
+                    .help(isSystemParam ? "Les champs système ne peuvent pas être supprimés" : "Supprimer le champ")
                     
                     Divider()
                         .frame(height: 16)
@@ -128,21 +150,41 @@ public struct ConfigurationZoneView: View {
                 .padding(.top, 8)
                 
                 if let id = selectedParam, let index = viewModel.parameters.firstIndex(where: { $0.id == id }) {
+                    let currentParam = viewModel.parameters[index]
                     Divider()
                     
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Édition du champ")
-                            .font(.subheadline).bold()
+                        HStack {
+                            Text("Édition du champ")
+                                .font(.subheadline).bold()
+                            if currentParam.isSystem {
+                                Text("(Champ Système Permanent)")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        
+                        if currentParam.isSystem {
+                            Text("Ce champ est indispensable au fonctionnement des projets et de la base clients. Il est obligatoirement requis et ne peut être supprimé.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(8)
+                                .background(Color.accentColor.opacity(0.08))
+                                .cornerRadius(6)
+                        }
                         
                         Form {
                             TextField("Nom", text: Binding(
                                 get: { viewModel.parameters[index].name },
                                 set: { 
-                                    viewModel.parameters[index].name = $0
-                                    PreferencesService.shared.customParameters = viewModel.parameters
+                                    if !currentParam.isSystem {
+                                        viewModel.parameters[index].name = $0
+                                        PreferencesService.shared.customParameters = viewModel.parameters
+                                    }
                                 }
                             ))
                             .textFieldStyle(.roundedBorder)
+                            .disabled(currentParam.isSystem)
                             
                             LabeledContent("Type") {
                                 HStack {
@@ -163,6 +205,7 @@ public struct ConfigurationZoneView: View {
                                         }
                                     }
                                     .labelsHidden()
+                                    .disabled(currentParam.isSystem)
                                     
                                     if viewModel.parameters[index].type == .date {
                                         Picker("", selection: Binding(
@@ -186,12 +229,15 @@ public struct ConfigurationZoneView: View {
                             }
                             
                             Toggle("Requis (obligatoire)", isOn: Binding(
-                                get: { viewModel.parameters[index].isRequired },
+                                get: { currentParam.isSystem ? true : viewModel.parameters[index].isRequired },
                                 set: { 
-                                    viewModel.parameters[index].isRequired = $0
-                                    PreferencesService.shared.customParameters = viewModel.parameters
+                                    if !currentParam.isSystem {
+                                        viewModel.parameters[index].isRequired = $0
+                                        PreferencesService.shared.customParameters = viewModel.parameters
+                                    }
                                 }
                             ))
+                            .disabled(currentParam.isSystem)
                         }
                         .padding(.horizontal, 8)
                     }

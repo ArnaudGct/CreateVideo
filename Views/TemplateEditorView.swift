@@ -12,27 +12,32 @@ public struct TemplateEditorView: View {
     // Pour gérer l'ouverture automatique des dossiers
     @State private var expandedNodes: Set<URL> = []
     
-    public init(template: Template) {
+    let showHeader: Bool
+    
+    public init(template: Template, showHeader: Bool = true) {
         self.template = template
+        self.showHeader = showHeader
     }
     
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Contenu de : \(template.name)")
-                    .font(.headline)
-                
-                Spacer()
-                
-                Button("Ouvrir dans le Finder") {
-                    FileManagerService.shared.openInFinder(url: template.sourceURL)
+            if showHeader {
+                HStack {
+                    Text("Contenu de : \(template.name)")
+                        .font(.headline)
+                    
+                    Spacer()
+                    
+                    Button("Ouvrir dans le Finder") {
+                        FileManagerService.shared.openInFinder(url: template.sourceURL)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundColor(.accentColor)
                 }
-                .buttonStyle(.plain)
-                .foregroundColor(.accentColor)
+                .padding()
+                
+                Divider()
             }
-            .padding()
-            
-            Divider()
             
             if nodes.isEmpty {
                 VStack {
@@ -53,13 +58,19 @@ public struct TemplateEditorView: View {
                             expandedNodes: $expandedNodes,
                             commitRenameAction: commitRename,
                             createItemAction: createItem,
-                            deleteItemAction: deleteItem
+                            deleteItemAction: deleteItem,
+                            moveItemAction: moveItem
                         )
                         .padding(.vertical, 2)
                     }
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
+                .dropDestination(for: URL.self) { items, _ in
+                    guard let draggedURL = items.first else { return false }
+                    moveItem(sourceURL: draggedURL, destinationFolder: template.sourceURL)
+                    return true
+                }
                 .onDeleteCommand {
                     if let url = selectedNodeId {
                         deleteItem(at: url)
@@ -172,6 +183,13 @@ public struct TemplateEditorView: View {
         }
     }
     
+    private func moveItem(sourceURL: URL, destinationFolder: URL) {
+        if let _ = FileManagerService.shared.moveItem(at: sourceURL, to: destinationFolder, undoManager: undoManager) {
+            expandedNodes.insert(destinationFolder)
+            refreshTree()
+        }
+    }
+    
     private func deleteItem(at url: URL) {
         FileManagerService.shared.deleteItem(at: url, undoManager: undoManager)
         if selectedNodeId == url {
@@ -225,10 +243,12 @@ private struct NodeRow: View {
     @Binding var expandedNodes: Set<URL>
     
     @FocusState private var isFocused: Bool
+    @State private var isDropTarget: Bool = false
     
     let commitRenameAction: (FileNode) -> Void
     let createItemAction: (TemplateEditorView.CreateType, URL?) -> Void
     let deleteItemAction: (URL) -> Void
+    let moveItemAction: (URL, URL) -> Void
     
     var body: some View {
         if let children = node.children, !children.isEmpty {
@@ -248,7 +268,8 @@ private struct NodeRow: View {
                         expandedNodes: $expandedNodes,
                         commitRenameAction: commitRenameAction,
                         createItemAction: createItemAction,
-                        deleteItemAction: deleteItemAction
+                        deleteItemAction: deleteItemAction,
+                        moveItemAction: moveItemAction
                     )
                 }
             } label: {
@@ -306,6 +327,9 @@ private struct NodeRow: View {
             Spacer()
         }
         .tag(node.url)
+        .contentShape(Rectangle())
+        .draggable(node.url)
+        .modifier(DropModifier(node: node, isDropTarget: $isDropTarget, moveItemAction: moveItemAction))
         .contextMenu {
             if node.isDirectory {
                 FileCreationMenuContent { type in
@@ -321,6 +345,29 @@ private struct NodeRow: View {
             Button("Supprimer", role: .destructive) {
                 deleteItemAction(node.url)
             }
+        }
+    }
+}
+
+private struct DropModifier: ViewModifier {
+    let node: FileNode
+    @Binding var isDropTarget: Bool
+    let moveItemAction: (URL, URL) -> Void
+    
+    func body(content: Content) -> some View {
+        if node.isDirectory {
+            content
+                .dropDestination(for: URL.self) { items, _ in
+                    guard let draggedURL = items.first else { return false }
+                    moveItemAction(draggedURL, node.url)
+                    return true
+                } isTargeted: { targeted in
+                    isDropTarget = targeted
+                }
+                .background(isDropTarget ? Color.accentColor.opacity(0.2) : Color.clear)
+                .cornerRadius(4)
+        } else {
+            content
         }
     }
 }

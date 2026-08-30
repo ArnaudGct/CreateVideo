@@ -12,7 +12,12 @@ public class TemplateEngineService {
     
     public init() {}
     
-    public func generateProject(from template: Template, config: ProjectConfiguration, parameters: [ProjectParameter]) async throws -> URL {
+    public func generateProject(
+        from template: Template,
+        config: ProjectConfiguration,
+        parameters: [ProjectParameter],
+        customFilesToInject: [(sourceFileURL: URL, relativeFolderPath: String, targetFileName: String)] = []
+    ) async throws -> URL {
         let finalName = config.finalProjectName(using: parameters)
         let destinationFolder = config.destinationURL!.appendingPathComponent(finalName)
         
@@ -21,11 +26,37 @@ public class TemplateEngineService {
             throw TemplateEngineServiceError.destinationExists
         }
         
-        // 2. Copier l'arborescence complète
+        // 2. Copier l'arborescence complète du template
         do {
             try fileManager.copyItem(at: template.sourceURL, to: destinationFolder)
         } catch {
             throw TemplateEngineServiceError.copyFailed
+        }
+        
+        // 2.5. Injecter / remplacer les fichiers personnalisés du client
+        for item in customFilesToInject {
+            let targetDirectory: URL
+            if item.relativeFolderPath.isEmpty {
+                targetDirectory = destinationFolder
+            } else {
+                targetDirectory = destinationFolder.appendingPathComponent(item.relativeFolderPath)
+            }
+            
+            if !fileManager.fileExists(atPath: targetDirectory.path) {
+                try? fileManager.createDirectory(at: targetDirectory, withIntermediateDirectories: true, attributes: nil)
+            }
+            
+            let finalTargetFile = targetDirectory.appendingPathComponent(item.targetFileName)
+            
+            if fileManager.fileExists(atPath: finalTargetFile.path) {
+                try? fileManager.removeItem(at: finalTargetFile)
+            }
+            
+            do {
+                try fileManager.copyItem(at: item.sourceFileURL, to: finalTargetFile)
+            } catch {
+                print("Erreur injection fichier client: \(error)")
+            }
         }
         
         // 3. Remplacement dynamique (Deep-first)
