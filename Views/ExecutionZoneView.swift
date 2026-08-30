@@ -73,51 +73,43 @@ public struct ExecutionZoneView: View {
                 .cornerRadius(6)
                 .padding(.horizontal, 12)
                 
-                // Bannière si personnalisation client active
-                if viewModel.isUsingCustomClientStructure, let client = viewModel.selectedClient {
-                    if client.structureMode == .templateSync {
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .foregroundColor(.accentColor)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Synchronisé : \(client.name)")
-                                    .font(.caption.bold())
-                                    .foregroundColor(.primary)
-                                Text("Le template « \(client.syncedTemplateName ?? "Montage Vidéo") » sera utilisé avec \(client.customFiles.count) fichier(s) injecté(s).")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        .padding(8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.accentColor.opacity(0.12))
-                        .cornerRadius(8)
-                        .padding(.horizontal, 12)
-                    } else if client.structureMode == .fullyCustom {
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "folder.badge.gearshape.fill")
-                                .foregroundColor(.orange)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Arborescence libre : \(client.name)")
-                                    .font(.caption.bold())
-                                    .foregroundColor(.primary)
-                                Text("L'arborescence sur-mesure sera utilisée à la place du template ci-dessous.")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        .padding(8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.orange.opacity(0.12))
-                        .cornerRadius(8)
-                        .padding(.horizontal, 12)
-                    }
-                }
-                
                 ScrollView {
                     VStack(spacing: 2) {
+                        // Rangée spéciale Arborescence sur-mesure si client en mode libre
+                        if let client = viewModel.selectedClient, client.structureMode == .fullyCustom {
+                            let isCustomSelected = viewModel.useCustomClientStructureIfAvailable && !viewModel.isManualTemplateOverride
+                            HStack(spacing: 8) {
+                                Image(systemName: "folder.badge.gearshape.fill")
+                                    .foregroundColor(isCustomSelected ? .white : .accentColor)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Structure personnalisée")
+                                        .font(.system(.body, weight: isCustomSelected ? .semibold : .regular))
+                                    Text(client.name)
+                                        .font(.caption2)
+                                        .opacity(isCustomSelected ? 0.9 : 0.6)
+                                }
+                                .foregroundColor(isCustomSelected ? .white : .primary)
+                                Spacer()
+                            }
+                            .padding(.vertical, 7)
+                            .padding(.horizontal, 10)
+                            .background(isCustomSelected ? Color.accentColor : Color.clear)
+                            .cornerRadius(6)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                viewModel.selectCustomStructureByUser()
+                            }
+                            
+                            Divider()
+                                .padding(.vertical, 4)
+                        }
+                        
                         ForEach(filteredTemplates) { template in
-                            let isSelected = viewModel.selectedTemplateID == template.id
+                            let isClientLinked = viewModel.useCustomClientStructureIfAvailable && 
+                                                 (viewModel.selectedClient?.structureMode == .templateSync && 
+                                                 (viewModel.selectedClient?.syncedTemplateName ?? "Montage Vidéo").localizedCaseInsensitiveCompare(template.name) == .orderedSame)
+                            let isSelected = (viewModel.selectedTemplateID == template.id && (!viewModel.isUsingCustomClientStructure || viewModel.isManualTemplateOverride))
+                            
                             HStack(spacing: 8) {
                                 Image(systemName: "folder.fill")
                                     .foregroundColor(isSelected ? .white : .accentColor)
@@ -125,6 +117,12 @@ public struct ExecutionZoneView: View {
                                     .font(.system(.body, weight: isSelected ? .semibold : .regular))
                                     .foregroundColor(isSelected ? .white : .primary)
                                 Spacer()
+                                if isClientLinked {
+                                    Image(systemName: "link")
+                                        .font(.caption2)
+                                        .foregroundColor(isSelected ? .white.opacity(0.9) : .accentColor)
+                                        .help("Template associé aux fichiers personnalisés de ce client")
+                                }
                             }
                             .padding(.vertical, 7)
                             .padding(.horizontal, 10)
@@ -132,7 +130,7 @@ public struct ExecutionZoneView: View {
                             .cornerRadius(6)
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                viewModel.selectedTemplateID = template.id
+                                viewModel.selectTemplateByUser(template)
                             }
                         }
                     }
@@ -281,6 +279,7 @@ public struct ExecutionZoneView: View {
         }
         .onAppear {
             viewModel.loadTemplates()
+            viewModel.loadClients()
             viewModel.ensureTemplateSelection()
         }
     }

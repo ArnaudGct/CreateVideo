@@ -26,7 +26,7 @@ public struct ClientStructureEditorView: View {
             // Header Bar
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Architecture personnalisée")
+                    Text("Structure personnalisée")
                         .font(.headline)
                     Text("Dossiers et fichiers sources dédiés à \(client.name)")
                         .font(.caption)

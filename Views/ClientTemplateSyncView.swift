@@ -38,16 +38,16 @@ public struct ClientTemplateSyncView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Synchronisation de template")
+                        Text("Fichiers personnalisés")
                             .font(.headline)
-                        Text("Ce client hérite automatiquement de l'arborescence du template sélectionné.")
+                        Text("Injectez des fichiers spécifiques (logos, projets, presets) dans un template.")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                     
                     Spacer()
                     
-                    Picker("Template de base :", selection: Binding(
+                    Picker("Template associé :", selection: Binding(
                         get: { effectiveTemplateName },
                         set: { newName in
                             client.syncedTemplateName = newName
@@ -62,11 +62,11 @@ public struct ClientTemplateSyncView: View {
                     .frame(width: 250)
                 }
                 
-                // Statut de synchronisation
+                // Statut de liaison
                 HStack(spacing: 8) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
+                    Image(systemName: "link")
                         .foregroundColor(.secondary)
-                    Text("Synchronisé en continu : si vous ajoutez ou supprimez des dossiers dans « \(effectiveTemplateName) », les projets de ce client s'adapteront automatiquement.")
+                    Text("Basé sur le template « \(effectiveTemplateName) » : vos fichiers personnalisés viendront remplacer ou s'ajouter à sa structure.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                     Spacer()
@@ -109,7 +109,7 @@ public struct ClientTemplateSyncView: View {
                     VStack(spacing: 4) {
                         Text("Aucun fichier personnalisé pour ce client")
                             .font(.headline)
-                        Text("Par défaut, les fichiers standards de « \(effectiveTemplateName) » seront utilisés.\nVous pouvez importer un projet After Effects, Première ou tout autre asset avec vos presets.")
+                        Text("Par défaut, les fichiers du template « \(effectiveTemplateName) » seront utilisés.\nVous pouvez importer un projet After Effects, Première ou tout autre asset avec vos presets.")
                             .font(.callout)
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)

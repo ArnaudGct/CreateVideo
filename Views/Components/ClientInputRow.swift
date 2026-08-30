@@ -219,20 +219,15 @@ public struct ClientInputRow: View {
                 case .templateSync:
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
-                            Image(systemName: "arrow.triangle.2.circlepath")
+                            Image(systemName: "link")
                                 .foregroundColor(.accentColor)
-                            VStack(alignment: .leading, spacing: 1) {
-                                HStack {
-                                    Text("Template synchronisé actif")
-                                        .font(.caption.bold())
-                                    Text("(\(client.name))")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                Text("Synchronisé avec « \(client.syncedTemplateName ?? "Montage Vidéo") » (\(client.customFiles.count) fichier(s) personnalisé(s)).")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary)
-                            }
+                                .font(.system(size: 12, weight: .semibold))
+                            
+                            let count = client.customFiles.count
+                            let countSuffix = count > 0 ? " (\(count) fichier\(count > 1 ? "s" : "") personnalisé\(count > 1 ? "s" : ""))" : ""
+                            Text("Lié avec « \(client.syncedTemplateName ?? "Montage Vidéo") »\(countSuffix)")
+                                .font(.caption.bold())
+                                .foregroundColor(.primary)
                             
                             Spacer()
                             
@@ -246,9 +241,17 @@ public struct ClientInputRow: View {
                             }
                         }
                         
-                        Toggle("Appliquer la personnalisation pour ce projet", isOn: $viewModel.useCustomClientStructureIfAvailable)
-                            .toggleStyle(.checkbox)
-                            .font(.caption)
+                        Toggle("Appliquer les fichiers personnalisés pour ce projet", isOn: Binding(
+                            get: { viewModel.useCustomClientStructureIfAvailable },
+                            set: { newValue in
+                                viewModel.useCustomClientStructureIfAvailable = newValue
+                                if newValue {
+                                    viewModel.resetToClientTemplate()
+                                }
+                            }
+                        ))
+                        .toggleStyle(.checkbox)
+                        .font(.caption)
                     }
                     .padding(8)
                     .background(Color.accentColor.opacity(0.08))
@@ -257,20 +260,13 @@ public struct ClientInputRow: View {
                 case .fullyCustom:
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
-                            Image(systemName: "folder.badge.gearshape.fill")
-                                .foregroundColor(.orange)
-                            VStack(alignment: .leading, spacing: 1) {
-                                HStack {
-                                    Text("Arborescence libre active")
-                                        .font(.caption.bold())
-                                    Text("(\(client.name))")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                Text("L'arborescence sur-mesure de ce client sera utilisée.")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary)
-                            }
+                            Image(systemName: "folder.badge.gearshape")
+                                .foregroundColor(.accentColor)
+                                .font(.system(size: 12, weight: .semibold))
+                            
+                            Text("Lié avec la structure personnalisée de ce client")
+                                .font(.caption.bold())
+                                .foregroundColor(.primary)
                             
                             Spacer()
                             
@@ -284,12 +280,20 @@ public struct ClientInputRow: View {
                             }
                         }
                         
-                        Toggle("Appliquer la structure dédiée pour ce projet", isOn: $viewModel.useCustomClientStructureIfAvailable)
-                            .toggleStyle(.checkbox)
-                            .font(.caption)
+                        Toggle("Appliquer la structure personnalisée pour ce projet", isOn: Binding(
+                            get: { viewModel.useCustomClientStructureIfAvailable },
+                            set: { newValue in
+                                viewModel.useCustomClientStructureIfAvailable = newValue
+                                if newValue {
+                                    viewModel.resetToClientTemplate()
+                                }
+                            }
+                        ))
+                        .toggleStyle(.checkbox)
+                        .font(.caption)
                     }
                     .padding(8)
-                    .background(Color.orange.opacity(0.08))
+                    .background(Color.accentColor.opacity(0.08))
                     .cornerRadius(6)
                     
                 case .standard:
@@ -297,14 +301,14 @@ public struct ClientInputRow: View {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundColor(.accentColor)
                             .font(.caption)
-                        Text("Client reconnu dans la base (Template standard)")
+                        Text("Client reconnu dans la base")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
                         Spacer()
                         
                         if let onNavigateToClients = onNavigateToClients {
-                            Button("Configurer des presets...") {
+                            Button("Configurer...") {
                                 onNavigateToClients()
                             }
                             .font(.caption)
@@ -376,8 +380,8 @@ private struct SuggestionRow: View {
                 switch client.structureMode {
                 case .templateSync:
                     HStack(spacing: 3) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                        Text("Synchronisé")
+                        Image(systemName: "doc.badge.plus")
+                        Text("Fichiers personnalisés")
                     }
                     .font(.system(size: 10, weight: .medium))
                     .padding(.horizontal, 6)
@@ -389,17 +393,17 @@ private struct SuggestionRow: View {
                 case .fullyCustom:
                     HStack(spacing: 3) {
                         Image(systemName: "folder.badge.gearshape")
-                        Text("Sur-mesure")
+                        Text("Personnalisée")
                     }
                     .font(.system(size: 10, weight: .medium))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.orange.opacity(0.12))
-                    .foregroundColor(.orange)
+                    .background(Color.accentColor.opacity(0.12))
+                    .foregroundColor(.accentColor)
                     .cornerRadius(4)
                     
                 case .standard:
-                    Text("Standard")
+                    Text("Par défaut")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 }

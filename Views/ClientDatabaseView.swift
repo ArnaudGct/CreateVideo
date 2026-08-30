@@ -3,7 +3,6 @@ import AppKit
 
 public struct ClientDatabaseView: View {
     @ObservedObject var viewModel: CreateVideoViewModel
-    @State private var clients: [Client] = []
     @State private var selectedClientID: UUID?
     @State private var searchText: String = ""
     @State private var showDeleteConfirmation = false
@@ -15,14 +14,15 @@ public struct ClientDatabaseView: View {
     }
     
     private var filteredClients: [Client] {
+        let list = viewModel.clients
         if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return clients
+            return list
         }
-        return clients.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        return list.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
     }
     
     private var selectedClient: Client? {
-        clients.first { $0.id == selectedClientID }
+        viewModel.clients.first { $0.id == selectedClientID }
     }
     
     public var body: some View {
@@ -33,7 +33,7 @@ public struct ClientDatabaseView: View {
                     Text("Clients")
                         .font(.headline)
                     Spacer()
-                    Text("\(clients.count)")
+                    Text("\(viewModel.clients.count)")
                         .font(.caption).bold()
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
@@ -76,9 +76,9 @@ public struct ClientDatabaseView: View {
                                     switch client.structureMode {
                                     case .templateSync:
                                         HStack(spacing: 4) {
-                                            Image(systemName: "arrow.triangle.2.circlepath")
+                                            Image(systemName: "doc.badge.plus")
                                                 .font(.system(size: 9))
-                                            Text(client.customFiles.isEmpty ? "Synchronisé" : "Synchronisé (\(client.customFiles.count))")
+                                            Text(client.customFiles.isEmpty ? "Fichiers personnalisés" : "Fichiers personnalisés (\(client.customFiles.count))")
                                                 .font(.system(size: 10, weight: .medium))
                                         }
                                         .foregroundColor(isSelected ? .white.opacity(0.9) : .accentColor)
@@ -86,12 +86,12 @@ public struct ClientDatabaseView: View {
                                         HStack(spacing: 4) {
                                             Image(systemName: "folder.badge.gearshape")
                                                 .font(.system(size: 9))
-                                            Text("Arborescence libre")
+                                            Text("Structure personnalisée")
                                                 .font(.system(size: 10, weight: .medium))
                                         }
-                                        .foregroundColor(isSelected ? .white.opacity(0.9) : .orange)
+                                        .foregroundColor(isSelected ? .white.opacity(0.9) : .accentColor)
                                     case .standard:
-                                        Text("Template standard")
+                                        Text("Template par défaut")
                                             .font(.system(size: 10))
                                             .foregroundColor(isSelected ? .white.opacity(0.7) : .secondary)
                                     }
@@ -146,8 +146,8 @@ public struct ClientDatabaseView: View {
         } detail: {
             // Colonne de droite : Détails et structure du client
             VStack(spacing: 0) {
-                if let client = selectedClient, let index = clients.firstIndex(where: { $0.id == client.id }) {
-                    clientDetailsView(for: $clients[index])
+                if let client = selectedClient, let index = viewModel.clients.firstIndex(where: { $0.id == client.id }) {
+                    clientDetailsView(for: $viewModel.clients[index])
                 } else {
                     VStack(spacing: 16) {
                         Spacer()
@@ -172,9 +172,11 @@ public struct ClientDatabaseView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .onAppear {
-            reloadClients()
-            if selectedClientID == nil {
-                selectedClientID = clients.first?.id
+            viewModel.loadClients()
+            if let activeId = viewModel.selectedClient?.id, viewModel.clients.contains(where: { $0.id == activeId }) {
+                selectedClientID = activeId
+            } else if selectedClientID == nil || !viewModel.clients.contains(where: { $0.id == selectedClientID }) {
+                selectedClientID = viewModel.clients.first?.id
             }
         }
         .confirmationDialog(
@@ -183,12 +185,7 @@ public struct ClientDatabaseView: View {
             presenting: clientToDelete
         ) { client in
             Button("Supprimer '\(client.name)'", role: .destructive) {
-                ClientService.shared.deleteClient(client)
-                reloadClients()
-                if selectedClientID == client.id {
-                    selectedClientID = clients.first?.id
-                }
-                viewModel.loadClients()
+                deleteSelectedClient(client)
             }
             Button("Annuler", role: .cancel) {}
         } message: { client in
@@ -200,8 +197,6 @@ public struct ClientDatabaseView: View {
     
     @ViewBuilder
     private func clientDetailsView(for clientBinding: Binding<Client>) -> some View {
-        let client = clientBinding.wrappedValue
-        
         VStack(alignment: .leading, spacing: 0) {
             // Fiche Client : Nom + Sélecteur de Mode
             VStack(alignment: .leading, spacing: 14) {
@@ -209,38 +204,37 @@ public struct ClientDatabaseView: View {
                     Text("Nom du Client")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    TextField("Nom du client", text: Binding(
-                        get: { client.name },
-                        set: {
-                            clientBinding.wrappedValue.name = $0
+                    TextField("Nom du client", text: clientBinding.name)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.title3.bold())
+                        .onChange(of: clientBinding.wrappedValue.name) { _ in
                             saveClient(clientBinding.wrappedValue)
                         }
-                    ))
-                    .textFieldStyle(.roundedBorder)
-                    .font(.title3.bold())
                 }
                 
                 // Sélecteur de Mode (Standard / Synchronisé / Libre)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Mode d'arborescence")
+                    Text("Mode de structure")
                         .font(.caption)
                         .foregroundColor(.secondary)
                     
-                    Picker("", selection: Binding(
-                        get: { client.structureMode },
-                        set: { newMode in
-                            clientBinding.wrappedValue.structureMode = newMode
-                            if newMode == .fullyCustom && !ClientService.shared.hasCustomStructure(for: clientBinding.wrappedValue) {
-                                ClientService.shared.initializeCustomStructure(for: clientBinding.wrappedValue)
-                            }
-                            saveClient(clientBinding.wrappedValue)
-                        }
-                    )) {
+                    Picker("Mode de structure", selection: clientBinding.structureMode) {
                         ForEach(ClientStructureMode.allCases) { mode in
                             Text(mode.rawValue).tag(mode)
                         }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .onChange(of: clientBinding.wrappedValue.structureMode) { newMode in
+                        if newMode == .templateSync && clientBinding.wrappedValue.syncedTemplateName == nil {
+                            let defaultTpl = FileManagerService.shared.getTemplates().first(where: { $0.name.lowercased().contains("montage") }) ?? FileManagerService.shared.getTemplates().first
+                            clientBinding.wrappedValue.syncedTemplateName = defaultTpl?.name ?? "Montage Vidéo"
+                        }
+                        if newMode == .fullyCustom && !ClientService.shared.hasCustomStructure(for: clientBinding.wrappedValue) {
+                            ClientService.shared.initializeCustomStructure(for: clientBinding.wrappedValue)
+                        }
+                        saveClient(clientBinding.wrappedValue)
+                    }
                 }
             }
             .padding(16)
@@ -249,15 +243,15 @@ public struct ClientDatabaseView: View {
             Divider()
             
             // Contenu selon le mode sélectionné
-            switch client.structureMode {
+            switch clientBinding.wrappedValue.structureMode {
             case .templateSync:
                 ClientTemplateSyncView(client: clientBinding) {
-                    viewModel.loadClients()
+                    saveClient(clientBinding.wrappedValue)
                 }
                 
             case .fullyCustom:
-                ClientStructureEditorView(client: client) {
-                    viewModel.loadClients()
+                ClientStructureEditorView(client: clientBinding.wrappedValue) {
+                    saveClient(clientBinding.wrappedValue)
                 }
                 
             case .standard:
@@ -268,7 +262,7 @@ public struct ClientDatabaseView: View {
                         .foregroundColor(.secondary.opacity(0.6))
                     
                     VStack(spacing: 6) {
-                        Text("Structure Standard")
+                        Text("Structure par défaut")
                             .font(.headline)
                         Text("Ce client utilise directement le template global sélectionné lors de la création du projet, sans aucune modification.")
                             .font(.callout)
@@ -280,10 +274,13 @@ public struct ClientDatabaseView: View {
                     VStack(spacing: 10) {
                         Button {
                             clientBinding.wrappedValue.structureMode = .templateSync
+                            if clientBinding.wrappedValue.syncedTemplateName == nil {
+                                let defaultTpl = FileManagerService.shared.getTemplates().first(where: { $0.name.lowercased().contains("montage") }) ?? FileManagerService.shared.getTemplates().first
+                                clientBinding.wrappedValue.syncedTemplateName = defaultTpl?.name ?? "Montage Vidéo"
+                            }
                             saveClient(clientBinding.wrappedValue)
-                            viewModel.loadClients()
                         } label: {
-                            Label("Synchroniser avec un template & importer des presets", systemImage: "arrow.triangle.2.circlepath")
+                            Label("Ajouter des fichiers personnalisés", systemImage: "doc.badge.plus")
                                 .frame(minWidth: 320)
                         }
                         .buttonStyle(.borderedProminent)
@@ -295,9 +292,8 @@ public struct ClientDatabaseView: View {
                                 ClientService.shared.initializeCustomStructure(for: clientBinding.wrappedValue)
                             }
                             saveClient(clientBinding.wrappedValue)
-                            viewModel.loadClients()
                         } label: {
-                            Label("Créer une arborescence libre détachée", systemImage: "folder.badge.gearshape")
+                            Label("Créer une structure personnalisée", systemImage: "folder.badge.gearshape")
                                 .frame(minWidth: 320)
                         }
                         .buttonStyle(.bordered)
@@ -314,19 +310,22 @@ public struct ClientDatabaseView: View {
     
     // MARK: - Helpers
     
-    private func reloadClients() {
-        clients = ClientService.shared.getClients()
-    }
-    
     private func saveClient(_ client: Client) {
         ClientService.shared.updateClient(client)
-        viewModel.loadClients()
+        viewModel.syncSelectedClientWithInput()
     }
     
     private func addNewClient() {
         let newClient = ClientService.shared.createClient(name: "Nouveau Client")
-        reloadClients()
-        selectedClientID = newClient.id
         viewModel.loadClients()
+        selectedClientID = newClient.id
+    }
+    
+    private func deleteSelectedClient(_ client: Client) {
+        ClientService.shared.deleteClient(client)
+        viewModel.loadClients()
+        if selectedClientID == client.id {
+            selectedClientID = viewModel.clients.first?.id
+        }
     }
 }

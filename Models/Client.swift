@@ -1,11 +1,23 @@
 import Foundation
 
 public enum ClientStructureMode: String, Codable, CaseIterable, Identifiable {
-    case standard = "Standard"
-    case templateSync = "Synchronisé avec template"
-    case fullyCustom = "Arborescence libre"
+    case standard = "Par défaut"
+    case templateSync = "Fichiers personnalisés"
+    case fullyCustom = "Structure personnalisée"
     
     public var id: String { self.rawValue }
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        if raw == "Arborescence libre" || raw == "Structure personnalisée" {
+            self = .fullyCustom
+        } else if raw == "Synchronisé avec template" || raw == "Fichiers personnalisés" {
+            self = .templateSync
+        } else {
+            self = .standard
+        }
+    }
 }
 
 public struct ClientCustomFile: Identifiable, Codable, Equatable, Hashable {

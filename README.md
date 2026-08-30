@@ -1,6 +1,6 @@
 # CreateVideo - Projet macOS
 
-Application macOS permettant de générer automatiquement des arborescences de projets vidéo, avec des modèles configurables.
+Application macOS permettant de générer automatiquement des structures de projets vidéo, avec des modèles configurables.
 
 ## Lancer l'application en développement
 

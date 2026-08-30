@@ -8,6 +8,10 @@ CONTENTS="${APP_BUNDLE}/Contents"
 MAC_OS="${CONTENTS}/MacOS"
 RESOURCES="${CONTENTS}/Resources"
 
+echo "⏳ Fermeture des instances existantes..."
+killall CreateVideo 2>/dev/null || true
+sleep 0.5
+
 echo "⏳ Compilation du projet avec Swift Package Manager..."
 swift build
 
@@ -15,7 +19,9 @@ echo "📦 Création du bundle macOS (.app)..."
 mkdir -p "$MAC_OS"
 mkdir -p "$RESOURCES"
 
+rm -f "$MAC_OS/${APP_NAME}"
 cp "${BUILD_DIR}/App" "$MAC_OS/${APP_NAME}"
+chmod +x "$MAC_OS/${APP_NAME}"
 if [ -d "${BUILD_DIR}/CreateVideo_App.bundle" ]; then
     cp -R "${BUILD_DIR}/CreateVideo_App.bundle" "$RESOURCES/"
 fi
@@ -48,6 +54,8 @@ cat > "$CONTENTS/Info.plist" <<PLIST_EOF
 </dict>
 </plist>
 PLIST_EOF
+
+xattr -cr "${APP_BUNDLE}" 2>/dev/null || true
 
 echo "🚀 Lancement de l'application..."
 open "${APP_BUNDLE}"

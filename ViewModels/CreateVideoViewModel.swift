@@ -141,6 +141,8 @@ public class CreateVideoViewModel: ObservableObject {
     
     // MARK: - Clients & Suggestions
     
+    @Published public var isManualTemplateOverride: Bool = false
+    
     public func loadClients() {
         clients = clientService.getClients()
         syncSelectedClientWithInput()
@@ -155,8 +157,65 @@ public class CreateVideoViewModel: ObservableObject {
         let currentClientName = (config.dynamicValues[clientParam.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if currentClientName.isEmpty {
             selectedClient = nil
+            isManualTemplateOverride = false
         } else {
-            selectedClient = clients.first { $0.name.localizedCaseInsensitiveCompare(currentClientName) == .orderedSame }
+            let matchedClient = clients.first { $0.name.localizedCaseInsensitiveCompare(currentClientName) == .orderedSame }
+            selectedClient = matchedClient
+            
+            // Auto-aligner la sélection selon le client
+            if let client = matchedClient {
+                isManualTemplateOverride = false
+                switch client.structureMode {
+                case .templateSync:
+                    useCustomClientStructureIfAvailable = true
+                    let targetName = client.syncedTemplateName ?? "Montage Vidéo"
+                    if let match = templates.first(where: { $0.name.localizedCaseInsensitiveCompare(targetName) == .orderedSame }) {
+                        selectedTemplateID = match.id
+                    }
+                case .fullyCustom:
+                    useCustomClientStructureIfAvailable = true
+                case .standard:
+                    useCustomClientStructureIfAvailable = false
+                }
+            }
+        }
+    }
+    
+    public func selectTemplateByUser(_ template: Template) {
+        selectedTemplateID = template.id
+        if let client = selectedClient {
+            if client.structureMode == .templateSync {
+                let clientTplName = client.syncedTemplateName ?? "Montage Vidéo"
+                if template.name.localizedCaseInsensitiveCompare(clientTplName) == .orderedSame {
+                    useCustomClientStructureIfAvailable = true
+                    isManualTemplateOverride = false
+                } else {
+                    useCustomClientStructureIfAvailable = false
+                    isManualTemplateOverride = true
+                }
+            } else if client.structureMode == .fullyCustom {
+                useCustomClientStructureIfAvailable = false
+                isManualTemplateOverride = true
+            }
+        }
+    }
+    
+    public func selectCustomStructureByUser() {
+        useCustomClientStructureIfAvailable = true
+        isManualTemplateOverride = false
+    }
+    
+    public func resetToClientTemplate() {
+        guard let client = selectedClient else { return }
+        isManualTemplateOverride = false
+        if client.structureMode == .templateSync {
+            let clientTplName = client.syncedTemplateName ?? "Montage Vidéo"
+            if let match = templates.first(where: { $0.name.localizedCaseInsensitiveCompare(clientTplName) == .orderedSame }) {
+                selectedTemplateID = match.id
+            }
+            useCustomClientStructureIfAvailable = true
+        } else if client.structureMode == .fullyCustom {
+            useCustomClientStructureIfAvailable = true
         }
     }
     
@@ -200,7 +259,7 @@ public class CreateVideoViewModel: ObservableObject {
         var templateToUse: Template? = selectedTemplate
         var customFilesToInject: [(sourceFileURL: URL, relativeFolderPath: String, targetFileName: String)] = []
         
-        if let client = selectedClient, useCustomClientStructureIfAvailable {
+        if let client = selectedClient, useCustomClientStructureIfAvailable && !isManualTemplateOverride {
             switch client.structureMode {
             case .templateSync:
                 if let syncedName = client.syncedTemplateName,

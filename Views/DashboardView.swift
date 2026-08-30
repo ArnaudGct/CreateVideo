@@ -52,6 +52,8 @@ public struct DashboardView: View {
         }
         .onChange(of: currentTab) { newTab in
             if newTab == .project {
+                viewModel.loadTemplates()
+                viewModel.loadClients()
                 viewModel.ensureTemplateSelection()
             }
         }
