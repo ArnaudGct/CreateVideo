@@ -70,6 +70,7 @@ public class ClientService {
         encoder.outputFormatting = .prettyPrinted
         if let data = try? encoder.encode(clients) {
             try? data.write(to: clientsJSONURL)
+            AutoBackupManager.shared.scheduleAutoBackup()
         }
     }
     

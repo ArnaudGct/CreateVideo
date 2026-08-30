@@ -38,7 +38,7 @@ public struct ClientTemplateSyncView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Synchronisation de Template")
+                        Text("Synchronisation de template")
                             .font(.headline)
                         Text("Ce client hérite automatiquement de l'arborescence du template sélectionné.")
                             .font(.caption)
@@ -65,14 +65,13 @@ public struct ClientTemplateSyncView: View {
                 // Statut de synchronisation
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundColor(.accentColor)
+                        .foregroundColor(.secondary)
                     Text("Synchronisé en continu : si vous ajoutez ou supprimez des dossiers dans « \(effectiveTemplateName) », les projets de ce client s'adapteront automatiquement.")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                    Spacer()
                 }
-                .padding(8)
-                .background(Color.accentColor.opacity(0.08))
-                .cornerRadius(6)
+                .padding(.top, 2)
                 
                 // Alerte d'erreurs (si un dossier cible n'existe plus)
                 if !fileErrors.isEmpty {

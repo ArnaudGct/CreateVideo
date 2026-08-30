@@ -51,6 +51,20 @@
     "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Template.swiftdeps",
     "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Template.dia"
   },
+  "/Users/arnaudgct/Desktop/CreateVideo/Services/AutoBackupManager.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Services/BackupService.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService.dia"
+  },
   "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift": {
     "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.d",
     "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.swift.o",
@@ -162,6 +176,13 @@
     "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ExecutionZoneView~partial.swiftmodule",
     "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ExecutionZoneView.swiftdeps",
     "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ExecutionZoneView.dia"
+  },
+  "/Users/arnaudgct/Desktop/CreateVideo/Views/SettingsView.swift": {
+    "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView.d",
+    "object": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView.swift.o",
+    "swiftmodule": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView~partial.swiftmodule",
+    "swift-dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView.swiftdeps",
+    "diagnostics": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView.dia"
   },
   "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift": {
     "dependencies": "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateEditorView.d",

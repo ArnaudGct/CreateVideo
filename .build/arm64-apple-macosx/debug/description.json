@@ -65,6 +65,14 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/AutoBackupManager.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/BackupService.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift"
         },
         {
@@ -129,6 +137,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/SettingsView.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift"
         },
         {
@@ -171,6 +183,8 @@
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ProjectConfiguration.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ProjectParameter.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/Template.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/FileManagerService.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/PreferencesService.swift.o",
@@ -187,6 +201,7 @@
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ConfigurationZoneView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/DashboardView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ExecutionZoneView.swift.o",
+        "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateEditorView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateListView.swift.o",
         "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateManagerView.swift.o",
@@ -268,6 +283,14 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService.swift.o"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ClientService.swift.o"
         },
         {
@@ -332,6 +355,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView.swift.o"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/TemplateEditorView.swift.o"
         },
         {
@@ -364,6 +391,8 @@
         "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectConfiguration.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectParameter.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Models/Template.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Services/AutoBackupManager.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Services/BackupService.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Services/FileManagerService.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Services/PreferencesService.swift",
@@ -380,6 +409,7 @@
         "/Users/arnaudgct/Desktop/CreateVideo/Views/ConfigurationZoneView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/DashboardView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/ExecutionZoneView.swift",
+        "/Users/arnaudgct/Desktop/CreateVideo/Views/SettingsView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateListView.swift",
         "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift",
@@ -408,6 +438,8 @@
       "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectConfiguration.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Models/ProjectParameter.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Models/Template.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Services/AutoBackupManager.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Services/BackupService.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Services/FileManagerService.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Services/PreferencesService.swift",
@@ -424,6 +456,7 @@
       "/Users/arnaudgct/Desktop/CreateVideo/Views/ConfigurationZoneView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/DashboardView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/ExecutionZoneView.swift",
+      "/Users/arnaudgct/Desktop/CreateVideo/Views/SettingsView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateListView.swift",
       "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift",
@@ -544,6 +577,14 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/AutoBackupManager.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/BackupService.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift"
         },
         {
@@ -608,6 +649,10 @@
         },
         {
           "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/SettingsView.swift"
+        },
+        {
+          "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift"
         },
         {
@@ -635,6 +680,14 @@
         {
           "kind" : "virtual",
           "name" : "<link-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/AutoBackupManager.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/BackupService.swift.o"
         },
         {
           "kind" : "file",
@@ -715,6 +768,10 @@
         {
           "kind" : "file",
           "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/ProjectParameter.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/arnaudgct/Desktop/CreateVideo/.build/arm64-apple-macosx/debug/App.build/SettingsView.swift.o"
         },
         {
           "kind" : "file",

@@ -100,6 +100,7 @@ public class FileManagerService {
         
         do {
             try fileManager.createDirectory(at: newURL, withIntermediateDirectories: true, attributes: nil)
+            AutoBackupManager.shared.scheduleAutoBackup()
             return newURL
         } catch {
             print("Error creating template: \(error)")
@@ -117,6 +118,7 @@ public class FileManagerService {
         }
         do {
             try fileManager.copyItem(at: source.sourceURL, to: newURL)
+            AutoBackupManager.shared.scheduleAutoBackup()
             return newURL
         } catch {
             print("Error duplicating template: \(error)")
@@ -143,6 +145,7 @@ public class FileManagerService {
                 undo.setActionName("Créer Dossier")
             }
             
+            AutoBackupManager.shared.scheduleAutoBackup()
             return newURL
         } catch {
             return nil
@@ -168,6 +171,7 @@ public class FileManagerService {
                 }
                 undo.setActionName("Créer Fichier")
             }
+            AutoBackupManager.shared.scheduleAutoBackup()
             return newURL
         }
         return nil
@@ -190,6 +194,7 @@ public class FileManagerService {
                 }
                 undo.setActionName("Supprimer")
             }
+            AutoBackupManager.shared.scheduleAutoBackup()
         } catch {
             print("Erreur suppression: \(error)")
         }
@@ -223,6 +228,7 @@ public class FileManagerService {
                 }
                 undo.setActionName("Renommer")
             }
+            AutoBackupManager.shared.scheduleAutoBackup()
             return newURL
         } catch {
             return nil
@@ -268,6 +274,7 @@ public class FileManagerService {
                 }
                 undo.setActionName("Déplacer")
             }
+            AutoBackupManager.shared.scheduleAutoBackup()
             return targetURL
         } catch {
             print("Erreur déplacement: \(error)")

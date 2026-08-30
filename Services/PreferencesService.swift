@@ -1,5 +1,14 @@
 import Foundation
 
+public enum AutoBackupFrequency: String, CaseIterable, Identifiable, Codable {
+    case onEveryChange = "À chaque modification"
+    case hourly = "Toutes les heures"
+    case daily = "Une fois par jour"
+    case manualOnly = "Manuelle uniquement"
+    
+    public var id: String { self.rawValue }
+}
+
 public class PreferencesService {
     public static let shared = PreferencesService()
     
@@ -11,6 +20,12 @@ public class PreferencesService {
     private let separatorKey = "projectNameSeparator"
     private let openInFinderKey = "openInFinderAfterCreation"
     private let quitAfterCreationKey = "quitAfterCreation"
+    
+    // Clés de configuration pour les sauvegardes automatiques
+    private let isAutoBackupEnabledKey = "isAutoBackupEnabled"
+    private let autoBackupFrequencyKey = "autoBackupFrequency"
+    private let autoBackupRetentionDaysKey = "autoBackupRetentionDays"
+    private let autoBackupMaxCountKey = "autoBackupMaxCount"
     
     public var lastDestinationURL: URL? {
         get {
@@ -78,6 +93,7 @@ public class PreferencesService {
             
             if let data = try? JSONEncoder().encode(params) {
                 defaults.set(data, forKey: parametersKey)
+                AutoBackupManager.shared.scheduleAutoBackup()
             }
         }
     }
@@ -87,9 +103,18 @@ public class PreferencesService {
         set { defaults.set(newValue, forKey: lastTemplateKey) }
     }
     
+    private let lastTemplateNameKey = "lastTemplateName"
+    public var lastTemplateName: String? {
+        get { defaults.string(forKey: lastTemplateNameKey) }
+        set { defaults.set(newValue, forKey: lastTemplateNameKey) }
+    }
+    
     public var projectNameSeparator: String {
         get { defaults.string(forKey: separatorKey) ?? "_" }
-        set { defaults.set(newValue, forKey: separatorKey) }
+        set { 
+            defaults.set(newValue, forKey: separatorKey)
+            AutoBackupManager.shared.scheduleAutoBackup()
+        }
     }
     
     public var openInFinderAfterCreation: Bool {
@@ -100,5 +125,47 @@ public class PreferencesService {
     public var quitAfterCreation: Bool {
         get { defaults.bool(forKey: quitAfterCreationKey) }
         set { defaults.set(newValue, forKey: quitAfterCreationKey) }
+    }
+    
+    // MARK: - Réglages des sauvegardes automatiques
+    
+    public var isAutoBackupEnabled: Bool {
+        get { defaults.bool(forKey: isAutoBackupEnabledKey) }
+        set { defaults.set(newValue, forKey: isAutoBackupEnabledKey) }
+    }
+    
+    public var autoBackupFrequency: AutoBackupFrequency {
+        get {
+            guard let raw = defaults.string(forKey: autoBackupFrequencyKey),
+                  let freq = AutoBackupFrequency(rawValue: raw) else {
+                return .onEveryChange
+            }
+            return freq
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: autoBackupFrequencyKey)
+        }
+    }
+    
+    public var autoBackupRetentionDays: Int {
+        get {
+            let val = defaults.integer(forKey: autoBackupRetentionDaysKey)
+            return val == 0 ? 30 : val
+        }
+        set {
+            defaults.set(newValue, forKey: autoBackupRetentionDaysKey)
+            AutoBackupManager.shared.purgeOldBackups()
+        }
+    }
+    
+    public var autoBackupMaxCount: Int {
+        get {
+            let val = defaults.integer(forKey: autoBackupMaxCountKey)
+            return val == 0 ? 30 : val
+        }
+        set {
+            defaults.set(newValue, forKey: autoBackupMaxCountKey)
+            AutoBackupManager.shared.purgeOldBackups()
+        }
     }
 }

@@ -5,6 +5,8 @@
 /Users/arnaudgct/Desktop/CreateVideo/Models/ProjectConfiguration.swift
 /Users/arnaudgct/Desktop/CreateVideo/Models/ProjectParameter.swift
 /Users/arnaudgct/Desktop/CreateVideo/Models/Template.swift
+/Users/arnaudgct/Desktop/CreateVideo/Services/AutoBackupManager.swift
+/Users/arnaudgct/Desktop/CreateVideo/Services/BackupService.swift
 /Users/arnaudgct/Desktop/CreateVideo/Services/ClientService.swift
 /Users/arnaudgct/Desktop/CreateVideo/Services/FileManagerService.swift
 /Users/arnaudgct/Desktop/CreateVideo/Services/PreferencesService.swift
@@ -21,6 +23,7 @@
 /Users/arnaudgct/Desktop/CreateVideo/Views/ConfigurationZoneView.swift
 /Users/arnaudgct/Desktop/CreateVideo/Views/DashboardView.swift
 /Users/arnaudgct/Desktop/CreateVideo/Views/ExecutionZoneView.swift
+/Users/arnaudgct/Desktop/CreateVideo/Views/SettingsView.swift
 /Users/arnaudgct/Desktop/CreateVideo/Views/TemplateEditorView.swift
 /Users/arnaudgct/Desktop/CreateVideo/Views/TemplateListView.swift
 /Users/arnaudgct/Desktop/CreateVideo/Views/TemplateManagerView.swift

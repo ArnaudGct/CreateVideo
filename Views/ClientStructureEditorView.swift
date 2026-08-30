@@ -26,7 +26,7 @@ public struct ClientStructureEditorView: View {
             // Header Bar
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Architecture Personnalisée")
+                    Text("Architecture personnalisée")
                         .font(.headline)
                     Text("Dossiers et fichiers sources dédiés à \(client.name)")
                         .font(.caption)
@@ -69,14 +69,14 @@ public struct ClientStructureEditorView: View {
             // Notice / Astuce Preset
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .foregroundColor(.accentColor)
+                    .foregroundColor(.secondary)
                 Text("Vous pouvez importer vos projets After Effects (.aep) ou Première (.prproj) contenant vos presets. Les jetons [template] ou [Nom du Projet] seront remplacés automatiquement.")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                Spacer()
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(Color.accentColor.opacity(0.06))
             
             Divider()
             

@@ -18,6 +18,7 @@ let package = Package(
                 "video-suite-website",
                 "CreateVideo-v1.0.0.dmg",
                 "CreateVideo-v1.0.1.dmg",
+                "CreateVideo-v1.0.2.dmg",
                 "CreateVideo.app",
                 "README.md"
             ],

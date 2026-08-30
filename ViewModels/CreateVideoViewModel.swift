@@ -8,8 +8,9 @@ public class CreateVideoViewModel: ObservableObject {
     @Published public var templates: [Template] = []
     @Published public var selectedTemplateID: UUID? {
         didSet {
-            if let id = selectedTemplateID {
-                PreferencesService.shared.lastTemplateID = id.uuidString
+            if let tpl = selectedTemplate {
+                PreferencesService.shared.lastTemplateName = tpl.name
+                PreferencesService.shared.lastTemplateID = tpl.id.uuidString
             }
         }
     }
@@ -56,11 +57,7 @@ public class CreateVideoViewModel: ObservableObject {
             config.destinationURL = dest
         }
         
-        if let lastTpl = preferences.lastTemplateID, let id = UUID(uuidString: lastTpl), templates.contains(where: { $0.id == id }) {
-            selectedTemplateID = id
-        } else {
-            selectedTemplateID = templates.first?.id
-        }
+        ensureTemplateSelection()
     }
     
     public func reloadPreferences() {
@@ -94,6 +91,35 @@ public class CreateVideoViewModel: ObservableObject {
     
     public func loadTemplates() {
         templates = fileSystem.getTemplates()
+        ensureTemplateSelection()
+    }
+    
+    public func ensureTemplateSelection() {
+        guard !templates.isEmpty else {
+            selectedTemplateID = nil
+            return
+        }
+        
+        // 1. Si la sélection actuelle est valide, on la garde
+        if let currentID = selectedTemplateID, templates.contains(where: { $0.id == currentID }) {
+            return
+        }
+        
+        // 2. Chercher le dernier template mémorisé par son nom
+        if let lastTplName = preferences.lastTemplateName,
+           let match = templates.first(where: { $0.name == lastTplName }) {
+            selectedTemplateID = match.id
+            return
+        }
+        
+        // 3. Chercher "Montage Vidéo" par défaut
+        if let defaultMatch = templates.first(where: { $0.name.lowercased().contains("montage") }) {
+            selectedTemplateID = defaultMatch.id
+            return
+        }
+        
+        // 4. Fallback sur le premier template disponible
+        selectedTemplateID = templates.first?.id
     }
     
     public var selectedTemplate: Template? {

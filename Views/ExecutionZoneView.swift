@@ -7,7 +7,7 @@ public struct ExecutionZoneView: View {
     
     @State private var isShowingParametersConfig = false
     @State private var clientForStructureSheet: Client? = nil
-    
+    @State private var searchText: String = ""
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     
     public init(
@@ -20,13 +20,27 @@ public struct ExecutionZoneView: View {
         self.onNavigateToClients = onNavigateToClients
     }
     
+    private var filteredTemplates: [Template] {
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return viewModel.templates
+        }
+        return viewModel.templates.filter { $0.name.localizedCaseInsensitiveContains(trimmed) }
+    }
+    
     public var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             // Colonne de gauche : Templates
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
+                HStack(spacing: 8) {
                     Text("Templates")
                         .font(.headline)
+                    Text("\(viewModel.templates.count)")
+                        .font(.caption).bold()
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Color.secondary.opacity(0.15))
+                        .clipShape(Capsule())
                     Spacer()
                     if let onNavigateToTemplates = onNavigateToTemplates {
                         Button(action: onNavigateToTemplates) {
@@ -39,6 +53,25 @@ public struct ExecutionZoneView: View {
                 }
                 .padding(.top, 16)
                 .padding(.horizontal, 16)
+                
+                // Recherche
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
+                    TextField("Rechercher un template...", text: $searchText)
+                        .textFieldStyle(.plain)
+                    if !searchText.isEmpty {
+                        Button(action: { searchText = "" }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(6)
+                .background(Color(nsColor: .controlBackgroundColor))
+                .cornerRadius(6)
+                .padding(.horizontal, 12)
                 
                 // Bannière si personnalisation client active
                 if viewModel.isUsingCustomClientStructure, let client = viewModel.selectedClient {
@@ -59,7 +92,7 @@ public struct ExecutionZoneView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.accentColor.opacity(0.12))
                         .cornerRadius(8)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 12)
                     } else if client.structureMode == .fullyCustom {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "folder.badge.gearshape.fill")
@@ -77,25 +110,30 @@ public struct ExecutionZoneView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.orange.opacity(0.12))
                         .cornerRadius(8)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 12)
                     }
                 }
                 
                 ScrollView {
                     VStack(spacing: 2) {
-                        ForEach(viewModel.templates) { template in
+                        ForEach(filteredTemplates) { template in
                             let isSelected = viewModel.selectedTemplateID == template.id
-                            Text(template.name)
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 8)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(isSelected ? Color.accentColor : Color.clear)
-                                .foregroundColor(isSelected ? .white : .primary)
-                                .cornerRadius(6)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    viewModel.selectedTemplateID = template.id
-                                }
+                            HStack(spacing: 8) {
+                                Image(systemName: "folder.fill")
+                                    .foregroundColor(isSelected ? .white : .accentColor)
+                                Text(template.name)
+                                    .font(.system(.body, weight: isSelected ? .semibold : .regular))
+                                    .foregroundColor(isSelected ? .white : .primary)
+                                Spacer()
+                            }
+                            .padding(.vertical, 7)
+                            .padding(.horizontal, 10)
+                            .background(isSelected ? Color.accentColor : Color.clear)
+                            .cornerRadius(6)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                viewModel.selectedTemplateID = template.id
+                            }
                         }
                     }
                     .padding(8)
@@ -240,6 +278,10 @@ public struct ExecutionZoneView: View {
                 }
             }
             .frame(minWidth: 650, minHeight: 500)
+        }
+        .onAppear {
+            viewModel.loadTemplates()
+            viewModel.ensureTemplateSelection()
         }
     }
 }

@@ -32,6 +32,23 @@ struct CreateVideoApp: App {
                 }
                 .keyboardShortcut("3", modifiers: [.command])
             }
+            CommandGroup(replacing: .newItem) {
+                Button("Exporter toutes les données...") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerExportBackup"), object: nil)
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                
+                Button("Importer une sauvegarde...") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerImportBackup"), object: nil)
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+            }
+            CommandGroup(replacing: .appSettings) {
+                Button("Réglages...") {
+                    NotificationCenter.default.post(name: NSNotification.Name("OpenPreferences"), object: nil)
+                }
+                .keyboardShortcut(",", modifiers: [.command])
+            }
             CommandGroup(after: .appInfo) {
                 Button("Rechercher des mises à jour...") {
                     NotificationCenter.default.post(name: NSNotification.Name("CheckForUpdates"), object: nil)
