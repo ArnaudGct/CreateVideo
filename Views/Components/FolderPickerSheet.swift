@@ -8,6 +8,13 @@ public struct FolderItem: Identifiable, Hashable {
     public var children: [FolderItem]
 }
 
+public struct BatchFileImport: Identifiable {
+    public let id = UUID()
+    public let sourceURL: URL
+    public let relativeFolderPath: String
+    public let targetFileName: String
+}
+
 public struct FolderPickerSheet: View {
     let templateURL: URL
     let fileSourceURL: URL
@@ -231,6 +238,283 @@ public struct FolderPickerSheet: View {
             }
             return items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         }
+        return scanDir(at: rootURL, parentRelative: "")
+    }
+}
+
+public struct BatchFolderPickerSheet: View {
+    private struct PendingFile: Identifiable {
+        let id = UUID()
+        let sourceURL: URL
+        var relativeFolderPath: String = ""
+        var targetFileName: String
+
+        init(sourceURL: URL) {
+            self.sourceURL = sourceURL
+            self.targetFileName = sourceURL.lastPathComponent
+        }
+    }
+
+    let templateURL: URL
+    let onConfirm: ([BatchFileImport]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var files: [PendingFile]
+    @State private var selectedIndex = 0
+    @State private var folderTree: [FolderItem] = []
+    @State private var expandedFolders: Set<String> = []
+    @State private var applyFolderToAll = true
+
+    public init(
+        templateURL: URL,
+        fileSourceURLs: [URL],
+        onConfirm: @escaping ([BatchFileImport]) -> Void
+    ) {
+        self.templateURL = templateURL
+        self.onConfirm = onConfirm
+        self._files = State(initialValue: fileSourceURLs.map(PendingFile.init))
+    }
+
+    private var selectedFolderPath: Binding<String> {
+        Binding(
+            get: { files.indices.contains(selectedIndex) ? files[selectedIndex].relativeFolderPath : "" },
+            set: { newValue in
+                guard files.indices.contains(selectedIndex) else { return }
+                if applyFolderToAll {
+                    for index in files.indices {
+                        files[index].relativeFolderPath = newValue
+                    }
+                } else {
+                    files[selectedIndex].relativeFolderPath = newValue
+                }
+            }
+        )
+    }
+
+    private var selectedTargetName: Binding<String> {
+        Binding(
+            get: { files.indices.contains(selectedIndex) ? files[selectedIndex].targetFileName : "" },
+            set: { newValue in
+                guard files.indices.contains(selectedIndex) else { return }
+                files[selectedIndex].targetFileName = newValue
+            }
+        )
+    }
+
+    private var currentFile: PendingFile? {
+        files.indices.contains(selectedIndex) ? files[selectedIndex] : nil
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Classer \(files.count) fichiers")
+                    .font(.headline)
+                Text("Choisissez un dossier commun, ou classez chaque fichier séparément avec Suivant.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(16)
+
+            Divider()
+
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("FICHIERS SÉLECTIONNÉS")
+                        .font(.caption2.bold())
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 12)
+
+                    ScrollView {
+                        VStack(spacing: 4) {
+                            ForEach(Array(files.enumerated()), id: \.element.id) { index, item in
+                                Button {
+                                    selectedIndex = index
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Image(nsImage: NSWorkspace.shared.icon(forFileType: item.sourceURL.pathExtension).resizedForPicker())
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 24, height: 24)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(item.sourceURL.lastPathComponent)
+                                                .lineLimit(1)
+                                            Text(item.relativeFolderPath.isEmpty ? "Racine" : item.relativeFolderPath)
+                                                .font(.caption2)
+                                                .foregroundColor(index == selectedIndex ? .white.opacity(0.8) : .secondary)
+                                                .lineLimit(1)
+                                        }
+                                        Spacer()
+                                    }
+                                    .padding(8)
+                                    .background(index == selectedIndex ? Color.accentColor : Color.clear)
+                                    .foregroundColor(index == selectedIndex ? .white : .primary)
+                                    .cornerRadius(6)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                    }
+                }
+                .frame(width: 250)
+                .background(Color(nsColor: .windowBackgroundColor))
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 0) {
+                    if let currentFile {
+                        HStack(spacing: 10) {
+                            Image(nsImage: NSWorkspace.shared.icon(forFileType: currentFile.sourceURL.pathExtension).resizedForPicker())
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 28, height: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(currentFile.sourceURL.lastPathComponent)
+                                    .font(.body.weight(.semibold))
+                                Text("Fichier \(selectedIndex + 1) sur \(files.count)")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                        }
+                        .padding(12)
+                        .background(Color.accentColor.opacity(0.06))
+                    }
+
+                    Picker("Affecter le dossier à", selection: $applyFolderToAll) {
+                        Text("Tous les fichiers").tag(true)
+                        Text("Ce fichier uniquement").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(12)
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 2) {
+                            folderChoice(name: "(Racine du projet)", path: "")
+                            ForEach(folderTree) { item in
+                                FolderRow(
+                                    item: item,
+                                    selectedPath: selectedFolderPath,
+                                    expandedFolders: $expandedFolders
+                                )
+                            }
+                        }
+                        .padding(12)
+                    }
+                    .background(Color(nsColor: .controlBackgroundColor))
+
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("Nom généré")
+                                .font(.subheadline.bold())
+                            Spacer()
+                            if let currentFile {
+                                Button("Nom du projet") {
+                                    let ext = currentFile.sourceURL.pathExtension
+                                    files[selectedIndex].targetFileName = ext.isEmpty ? "[template]" : "[template].\(ext)"
+                                }
+                                .controlSize(.small)
+                                .help("Renommer automatiquement ce fichier avec le nom du projet")
+                            }
+                        }
+                        TextField("Nom du fichier", text: selectedTargetName)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                    .padding(12)
+                }
+            }
+
+            Divider()
+
+            HStack {
+                Button("Annuler") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+
+                Spacer()
+
+                Button("Précédent") {
+                    selectedIndex = max(0, selectedIndex - 1)
+                }
+                .disabled(selectedIndex == 0)
+
+                Button("Suivant") {
+                    selectedIndex = min(files.count - 1, selectedIndex + 1)
+                }
+                .disabled(selectedIndex >= files.count - 1)
+
+                Button("Importer les \(files.count) fichiers") {
+                    let imports = files.map {
+                        BatchFileImport(
+                            sourceURL: $0.sourceURL,
+                            relativeFolderPath: $0.relativeFolderPath,
+                            targetFileName: $0.targetFileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? $0.sourceURL.lastPathComponent
+                                : $0.targetFileName
+                        )
+                    }
+                    onConfirm(imports)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+            }
+            .padding(16)
+        }
+        .frame(width: 760, height: 640)
+        .onAppear {
+            folderTree = buildFolderTree(from: templateURL)
+        }
+    }
+
+    private func folderChoice(name: String, path: String) -> some View {
+        let isSelected = selectedFolderPath.wrappedValue == path
+        return HStack(spacing: 6) {
+            Image(systemName: "folder")
+                .foregroundColor(isSelected ? .white : .accentColor)
+            Text(name)
+                .font(.system(.body, weight: isSelected ? .bold : .regular))
+            Spacer()
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
+        .background(isSelected ? Color.accentColor : Color.clear)
+        .foregroundColor(isSelected ? .white : .primary)
+        .cornerRadius(6)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            selectedFolderPath.wrappedValue = path
+        }
+    }
+
+    private func buildFolderTree(from rootURL: URL) -> [FolderItem] {
+        func scanDir(at url: URL, parentRelative: String) -> [FolderItem] {
+            guard let contents = try? FileManager.default.contentsOfDirectory(
+                at: url,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: .skipsHiddenFiles
+            ) else { return [] }
+
+            return contents.compactMap { child in
+                var isDirectory: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: child.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+                    return nil
+                }
+                let relative = parentRelative.isEmpty
+                    ? child.lastPathComponent
+                    : "\(parentRelative)/\(child.lastPathComponent)"
+                return FolderItem(
+                    name: child.lastPathComponent,
+                    relativePath: relative,
+                    children: scanDir(at: child, parentRelative: relative)
+                )
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+
         return scanDir(at: rootURL, parentRelative: "")
     }
 }

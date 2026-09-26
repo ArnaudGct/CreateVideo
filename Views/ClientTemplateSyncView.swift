@@ -7,8 +7,12 @@ public struct ClientTemplateSyncView: View {
     
     @State private var allTemplates: [Template] = []
     @State private var pendingImportURL: URL?
+    @State private var pendingImportURLs: [URL] = []
     @State private var fileToReassign: ClientCustomFile?
+    @State private var fileToDelete: ClientCustomFile?
     @State private var isShowingFolderPicker = false
+    @State private var isShowingBatchFolderPicker = false
+    @State private var showDeleteConfirmation = false
     
     public init(client: Binding<Client>, onClientUpdated: @escaping () -> Void) {
         self._client = client
@@ -117,7 +121,7 @@ public struct ClientTemplateSyncView: View {
                     }
                     
                     Button(action: startFileImport) {
-                        Label("Importer un fichier personnalisé...", systemImage: "square.and.arrow.down")
+                        Label("Importer des fichiers personnalisés...", systemImage: "square.and.arrow.down")
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
@@ -134,7 +138,7 @@ public struct ClientTemplateSyncView: View {
                                 .font(.subheadline.bold())
                             Spacer()
                             Button(action: startFileImport) {
-                                Label("Ajouter un fichier...", systemImage: "plus")
+                                Label("Ajouter des fichiers...", systemImage: "plus")
                             }
                             .controlSize(.small)
                         }
@@ -200,7 +204,8 @@ public struct ClientTemplateSyncView: View {
                                 .help("Révéler dans le Finder")
                                 
                                 Button(role: .destructive) {
-                                    deleteCustomFile(customFile)
+                                    fileToDelete = customFile
+                                    showDeleteConfirmation = true
                                 } label: {
                                     Image(systemName: "trash")
                                         .foregroundColor(.red)
@@ -260,6 +265,40 @@ public struct ClientTemplateSyncView: View {
                 }
             }
         }
+        .sheet(isPresented: $isShowingBatchFolderPicker) {
+            if let template = selectedTemplate, !pendingImportURLs.isEmpty {
+                BatchFolderPickerSheet(
+                    templateURL: template.sourceURL,
+                    fileSourceURLs: pendingImportURLs
+                ) { imports in
+                    for item in imports {
+                        _ = ClientService.shared.addCustomFile(
+                            for: &client,
+                            from: item.sourceURL,
+                            relativeFolderPath: item.relativeFolderPath,
+                            targetFileName: item.targetFileName
+                        )
+                    }
+                    onClientUpdated()
+                    pendingImportURLs = []
+                }
+            }
+        }
+        .alert(
+            "Supprimer le fichier personnalisé ?",
+            isPresented: $showDeleteConfirmation,
+            presenting: fileToDelete
+        ) { customFile in
+            Button("Supprimer", role: .destructive) {
+                deleteCustomFile(customFile)
+                fileToDelete = nil
+            }
+            Button("Annuler", role: .cancel) {
+                fileToDelete = nil
+            }
+        } message: { customFile in
+            Text("Voulez-vous vraiment supprimer « \(customFile.targetFileName) » ? Le fichier ne sera plus ajouté aux futurs projets de ce client.")
+        }
     }
     
     // MARK: - Actions
@@ -269,13 +308,18 @@ public struct ClientTemplateSyncView: View {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Sélectionner le fichier"
-        panel.message = "Choisissez votre fichier (After Effects, Première, Photoshop, logo...)"
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Sélectionner"
+        panel.message = "Choisissez un ou plusieurs fichiers (captures, After Effects, Première, Photoshop, logos...)"
         
-        if panel.runModal() == .OK, let url = panel.url {
-            pendingImportURL = url
-            isShowingFolderPicker = true
+        if panel.runModal() == .OK, !panel.urls.isEmpty {
+            if panel.urls.count == 1, let url = panel.urls.first {
+                pendingImportURL = url
+                isShowingFolderPicker = true
+            } else {
+                pendingImportURLs = panel.urls
+                isShowingBatchFolderPicker = true
+            }
         }
     }
     

@@ -7,6 +7,8 @@ public struct TemplateEditorView: View {
     @State private var selectedNodeId: URL?
     @State private var renamingNodeId: URL?
     @State private var newName: String = ""
+    @State private var itemToDelete: URL?
+    @State private var showDeleteConfirmation = false
     @Environment(\.undoManager) var undoManager
     
     // Pour gérer l'ouverture automatique des dossiers
@@ -142,6 +144,21 @@ public struct TemplateEditorView: View {
                 renamingNodeId = nil
             }
         }
+        .alert("Supprimer cet élément ?", isPresented: $showDeleteConfirmation) {
+            Button("Supprimer", role: .destructive) {
+                if let url = itemToDelete {
+                    performDelete(at: url)
+                }
+                itemToDelete = nil
+            }
+            Button("Annuler", role: .cancel) {
+                itemToDelete = nil
+            }
+        } message: {
+            if let url = itemToDelete {
+                Text("Voulez-vous vraiment supprimer « \(url.lastPathComponent) » ?\(isDirectory(url) ? " Tout son contenu sera également supprimé." : "")")
+            }
+        }
     }
     
     // MARK: - Logic
@@ -191,11 +208,21 @@ public struct TemplateEditorView: View {
     }
     
     private func deleteItem(at url: URL) {
+        itemToDelete = url
+        showDeleteConfirmation = true
+    }
+
+    private func performDelete(at url: URL) {
         FileManagerService.shared.deleteItem(at: url, undoManager: undoManager)
         if selectedNodeId == url {
             selectedNodeId = nil
         }
         refreshTree()
+    }
+
+    private func isDirectory(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
     
     private func refreshTree() {

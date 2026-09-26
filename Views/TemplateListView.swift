@@ -3,6 +3,8 @@ import SwiftUI
 public struct TemplateListView: View {
     @ObservedObject var viewModel: CreateVideoViewModel
     @State private var templateToEdit: Template?
+    @State private var templateToDelete: Template?
+    @State private var showDeleteConfirmation = false
     @Environment(\.dismiss) var dismiss
     
     public init(viewModel: CreateVideoViewModel) {
@@ -55,13 +57,8 @@ public struct TemplateListView: View {
                         
                         Button(action: {
                             if let template = templateToEdit {
-                                FileManagerService.shared.deleteItem(at: template.sourceURL)
-                                viewModel.loadTemplates()
-                                if viewModel.templates.isEmpty {
-                                    templateToEdit = nil
-                                } else if !viewModel.templates.contains(where: { $0.id == template.id }) {
-                                    templateToEdit = viewModel.templates.first
-                                }
+                                templateToDelete = template
+                                showDeleteConfirmation = true
                             }
                         }) {
                             Image(systemName: "minus")
@@ -108,12 +105,37 @@ public struct TemplateListView: View {
                 .padding(.vertical, 16)
             }
         }
+        .alert(
+            "Supprimer le template ?",
+            isPresented: $showDeleteConfirmation,
+            presenting: templateToDelete
+        ) { template in
+            Button("Supprimer", role: .destructive) {
+                deleteTemplate(template)
+                templateToDelete = nil
+            }
+            Button("Annuler", role: .cancel) {
+                templateToDelete = nil
+            }
+        } message: { template in
+            Text("Voulez-vous vraiment supprimer « \(template.name) » ? Tous les fichiers et dossiers qu’il contient seront également supprimés.")
+        }
     }
     
     private func createNewTemplate() {
         if let newURL = FileManagerService.shared.createTemplate(name: "Nouveau Template") {
             viewModel.loadTemplates()
             templateToEdit = viewModel.templates.first(where: { $0.sourceURL == newURL })
+        }
+    }
+
+    private func deleteTemplate(_ template: Template) {
+        FileManagerService.shared.deleteItem(at: template.sourceURL)
+        viewModel.loadTemplates()
+        if viewModel.templates.isEmpty {
+            templateToEdit = nil
+        } else if !viewModel.templates.contains(where: { $0.id == template.id }) {
+            templateToEdit = viewModel.templates.first
         }
     }
 }

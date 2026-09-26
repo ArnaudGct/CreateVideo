@@ -17,6 +17,16 @@ RESOURCES="${CONTENTS}/Resources"
 DMG_STAGING="dmg_staging"
 DMG_NAME="${APP_NAME}-v${VERSION}.dmg"
 
+COMPATIBLE_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"
+if [ -d "${COMPATIBLE_SDK}" ]; then
+    export SDKROOT="${COMPATIBLE_SDK}"
+    echo "🧰 SDK de compilation : macOS 26.5 (compatible macOS 27)"
+fi
+
+export CLANG_MODULE_CACHE_PATH="$(pwd)/.build/clang-module-cache"
+export SWIFTPM_MODULECACHE_OVERRIDE="$(pwd)/.build/swift-module-cache"
+mkdir -p "${CLANG_MODULE_CACHE_PATH}" "${SWIFTPM_MODULECACHE_OVERRIDE}"
+
 echo "⏳ Compilation du projet en mode Release..."
 swift build -c release
 
@@ -26,6 +36,18 @@ mkdir -p "$MAC_OS"
 mkdir -p "$RESOURCES"
 
 cp "${BUILD_DIR}/App" "$MAC_OS/${APP_NAME}"
+
+if command -v vtool >/dev/null 2>&1; then
+    PATCHED_EXECUTABLE="${MAC_OS}/${APP_NAME}.patched"
+    xcrun vtool \
+        -set-build-version macos 13.0 26.5 \
+        -replace \
+        -output "${PATCHED_EXECUTABLE}" \
+        "${MAC_OS}/${APP_NAME}"
+    mv "${PATCHED_EXECUTABLE}" "${MAC_OS}/${APP_NAME}"
+    chmod +x "${MAC_OS}/${APP_NAME}"
+    echo "🎨 Apparence native moderne activée"
+fi
 
 if [ -f "AppIcon.icns" ]; then
     cp "AppIcon.icns" "$RESOURCES/AppIcon.icns"

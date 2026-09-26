@@ -18,7 +18,9 @@ public struct SettingsView: View {
     
     // États pour Sauvegardes Automatiques
     @State private var backupToRestore: AutoBackupItem? = nil
+    @State private var backupToDelete: AutoBackupItem? = nil
     @State private var showRestoreConfirmation = false
+    @State private var showDeleteBackupConfirmation = false
     @State private var showClearAllConfirmation = false
     @State private var showRestoreSuccess = false
     
@@ -95,6 +97,21 @@ public struct SettingsView: View {
             Button("Annuler", role: .cancel) {}
         } message: {
             Text("Êtes-vous sûr de vouloir supprimer l'historique complet des sauvegardes automatiques ? Cela libérera \(autoBackupManager.formattedTotalSize) d'espace disque.")
+        }
+        .alert("Supprimer ce point de restauration ?", isPresented: $showDeleteBackupConfirmation) {
+            Button("Supprimer", role: .destructive) {
+                if let item = backupToDelete {
+                    autoBackupManager.deleteBackup(item: item)
+                }
+                backupToDelete = nil
+            }
+            Button("Annuler", role: .cancel) {
+                backupToDelete = nil
+            }
+        } message: {
+            if let item = backupToDelete {
+                Text("Voulez-vous vraiment supprimer la sauvegarde du \(item.formattedDate) (\(item.formattedSize)) ?")
+            }
         }
         .alert("Exportation réussie !", isPresented: $showExportSuccess) {
             if let url = exportSuccessURL {
@@ -346,7 +363,8 @@ public struct SettingsView: View {
                             .cornerRadius(4)
                             
                             Button(action: {
-                                autoBackupManager.deleteBackup(item: backup)
+                                backupToDelete = backup
+                                showDeleteBackupConfirmation = true
                             }) {
                                 Image(systemName: "trash")
                                     .font(.caption2)
