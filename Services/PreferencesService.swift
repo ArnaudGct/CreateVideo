@@ -47,6 +47,7 @@ public class PreferencesService {
                 params = decoded
             }
             
+            let original = params
             // Garantir que "Client" est toujours présent
             if !params.contains(where: { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "client" }) {
                 params.insert(ProjectParameter(name: "Client", isRequired: true, type: .text), at: 0)
@@ -68,6 +69,7 @@ public class PreferencesService {
                 }
             }
             
+            if params != original, let data = try? JSONEncoder().encode(params) { defaults.set(data,forKey:parametersKey) }
             return params
         }
         set {

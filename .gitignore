@@ -30,3 +30,6 @@ DerivedData/
 # Swift Package Manager
 .swiftpm/xcode/
 Package.resolved
+
+# Livraisons locales, captures du catalogue et bibliothèques de recette
+/Livraison/

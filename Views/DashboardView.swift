@@ -3,7 +3,9 @@ import AppKit
 
 public enum NavigationTab: String, CaseIterable, Identifiable {
     case project = "Créer"
-    case templates = "Templates"
+    case projects = "Projets"
+    case templates = "Modèles"
+    case settings = "Réglages"
     case clients = "Clients"
     
     public var id: String { self.rawValue }
@@ -13,7 +15,11 @@ public struct DashboardView: View {
     @StateObject private var viewModel = CreateVideoViewModel()
     @StateObject private var updateManager = UpdateManager(repoName: "ArnaudGct/CreateVideo")
     @State private var currentTab: NavigationTab = .project
-    @State private var isShowingPreferences = false
+    @State private var settingsSection = StudioSettings.Section.general
+    @StateObject private var catalog = CatalogStore()
+    @StateObject private var draft = Preparation()
+    @Environment(\.colorScheme) var appearance
+    @State private var restored = false
     
     // États pour Export & Import direct depuis le menu Fichier
     @State private var showDirectExportSuccess = false
@@ -25,44 +31,82 @@ public struct DashboardView: View {
     @State private var showDirectErrorAlert = false
     @State private var directErrorMessage: String? = nil
     
+    private static let projectMark = Bundle.module.url(forResource: "CreateVideoMark", withExtension: "png").flatMap(NSImage.init(contentsOf:)) ?? NSApp.applicationIconImage!
+
     public init() {}
     
     public var body: some View {
-        VStack(spacing: 0) {
-            tabContentView
+        NavigationSplitView {
+            VStack(alignment:.leading,spacing:5) {
+                HStack(spacing:8) {
+                    Image(nsImage: Self.projectMark).resizable().frame(width:26,height:26)
+                    Text("CreateVideo").font(Studio.font(18,.semibold))
+                }.padding(.bottom,10)
+                Divider()
+                ForEach([NavigationTab.project,.projects,.clients,.templates,.settings]) { tab in
+                    Button { currentTab = tab } label: {
+                        HStack(spacing:9) {
+                            Image(systemName:icon(tab)).frame(width:17).foregroundStyle(currentTab == tab ? Studio.link : Color.secondary)
+                            Text(tab.rawValue).font(Studio.font(14,currentTab == tab ? .semibold : .regular)); Spacer()
+                        }.padding(.horizontal,9).frame(height:30).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                     .background(currentTab == tab ? Studio.primary.opacity(appearance == .dark ? 0.65 : 0.13) : Color.clear,in:RoundedRectangle(cornerRadius:6))
+                     .accessibilityAddTraits(currentTab == tab ? .isSelected : [])
+                }
+                Spacer()
+                Button { settingsSection = .catalog; currentTab = .settings } label: {
+                    Label(catalog.status,systemImage:catalog.issue == nil ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
+                        .font(Studio.font(12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                }.buttonStyle(.plain).help(catalog.issue ?? catalog.status)
+            }.padding(12).frame(maxHeight:.infinity,alignment:.topLeading).navigationSplitViewColumnWidth(min:155,ideal:186,max:220)
+        } detail: {
+            tabContentView.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .transaction { transaction in
-            transaction.animation = nil
+        .tint(Studio.link)
+        .frame(minWidth:710,minHeight:490)
+        .task {
+            let resumed = draft.restore(catalog:catalog,vm:viewModel)
+            draft.applyRefresh(catalog:catalog,vm:viewModel)
+            await catalog.refresh()
+            draft.applyRefresh(catalog:catalog,vm:viewModel)
+            if !resumed, !restored, catalog.demo, draft.project == nil,
+               let first = catalog.items(.projects).first(where:{ $0.name == "Portrait de saison" }) {
+                draft.selectProject(first,catalog:catalog,vm:viewModel)
+            }
+            restored = true
+            if !Workspace.development { updateManager.checkForUpdates() }
         }
-        .frame(minWidth: 920, minHeight: 640)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                topToolbarPicker
+        .task {
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds:30_000_000_000) } catch { return }
+                if catalog.issue != nil || !catalog.cache.intents.isEmpty { await catalog.refresh() }
             }
         }
-        .onAppear {
-            updateManager.checkForUpdates()
+        .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in
+            if restored { draft.save(catalog:catalog,vm:viewModel) }
         }
-        .sheet(isPresented: $updateManager.showUpdateSheet) {
-            UpdateSheetView(updateManager: updateManager)
+        .onChange(of:viewModel.config) { _ in if restored { draft.save(catalog:catalog,vm:viewModel) } }
+        .onChange(of:viewModel.selectedTemplateID) { _ in if restored { draft.save(catalog:catalog,vm:viewModel) } }
+        .onChange(of:draft.project) { _ in if restored { draft.save(catalog:catalog,vm:viewModel) } }
+        .onReceive(NotificationCenter.default.publisher(for:Notification.Name("RestoredCreateVideoLibrary"))) { _ in
+            catalog.reload(); draft.applyRefresh(catalog:catalog,vm:viewModel)
         }
-        .sheet(isPresented: $isShowingPreferences) {
-            SettingsView(viewModel: viewModel)
+        .onChange(of:catalog.cache.refreshed) { _ in draft.applyRefresh(catalog:catalog,vm:viewModel) }
+        .onChange(of:catalog.cache.aliases) { _ in draft.applyRefresh(catalog:catalog,vm:viewModel) }
+        .onChange(of:catalog.cache.profiles) { _ in draft.applyRefresh(catalog:catalog,vm:viewModel) }
+        .onChange(of:catalog.account) { _ in
+            draft.project = nil; draft.remoteClient = nil; draft.localClient = nil; viewModel.updateClientInput(to:""); viewModel.lastResult = nil
         }
-        .onChange(of: currentTab) { newTab in
-            if newTab == .project {
-                viewModel.loadTemplates()
-                viewModel.loadClients()
-                viewModel.ensureTemplateSelection()
+        .onChange(of:currentTab) { tab in
+            if tab == .project {
+                viewModel.loadTemplates(); viewModel.loadClients(); draft.applyRefresh(catalog:catalog,vm:viewModel)
+                Task { await catalog.refresh() }
             }
         }
+        .sheet(isPresented:$updateManager.showUpdateSheet) { UpdateSheetView(updateManager:updateManager) }
         .modifier(NavigationNotificationsModifier(
-            currentTab: $currentTab,
-            isShowingPreferences: $isShowingPreferences,
-            onExportTrigger: triggerDirectExport,
-            onImportTrigger: triggerDirectImport,
-            onCheckUpdates: { updateManager.checkForUpdates(isManualCheck: true) }
+            currentTab:$currentTab, onExportTrigger:triggerDirectExport, onImportTrigger:triggerDirectImport,
+            onCheckUpdates:{ updateManager.checkForUpdates(isManualCheck:true) }
         ))
         .modifier(DirectBackupAlertsModifier(
             showExportSuccess: $showDirectExportSuccess,
@@ -79,29 +123,26 @@ public struct DashboardView: View {
     @ViewBuilder
     private var tabContentView: some View {
         switch currentTab {
-        case .project:
-            ExecutionZoneView(
-                viewModel: viewModel,
-                onNavigateToTemplates: { currentTab = .templates },
-                onNavigateToClients: { currentTab = .clients }
-            )
-        case .templates:
-            TemplateManagerView(viewModel: viewModel)
-        case .clients:
-            ClientDatabaseView(viewModel: viewModel)
+        case .project: ExecutionZoneView(vm:viewModel,catalog:catalog,draft:draft)
+        case .projects, .clients:
+            CatalogPage(kind:currentTab == .projects ? .projects : .clients,catalog:catalog,vm:viewModel) { project in
+                draft.selectProject(project,catalog:catalog,vm:viewModel); currentTab = .project
+            }.id(currentTab)
+        case .templates: TemplateManagerView(viewModel:viewModel)
+        case .settings: StudioSettings(vm:viewModel,catalog:catalog,section:$settingsSection)
         }
     }
-    
-    private var topToolbarPicker: some View {
-        Picker("", selection: $currentTab) {
-            Text("Créer").tag(NavigationTab.project)
-            Text("Templates").tag(NavigationTab.templates)
-            Text("Clients").tag(NavigationTab.clients)
+
+    private func icon(_ tab: NavigationTab) -> String {
+        switch tab {
+        case .project: return "folder.badge.plus"
+        case .projects: return "folder"
+        case .clients: return "person.2"
+        case .templates: return "square.grid.2x2"
+        case .settings: return "gearshape"
         }
-        .pickerStyle(.segmented)
-        .fixedSize()
     }
-    
+
     // MARK: - Actions Directes depuis le Menu Fichier
     
     private func triggerDirectExport() {
@@ -197,6 +238,7 @@ public struct DashboardView: View {
             viewModel.loadTemplates()
             viewModel.loadClients()
             viewModel.reloadPreferences()
+            catalog.reload(); draft.applyRefresh(catalog:catalog,vm:viewModel)
             showDirectImportSuccess = true
         } catch {
             directErrorMessage = error.localizedDescription
@@ -211,7 +253,6 @@ public struct DashboardView: View {
 
 private struct NavigationNotificationsModifier: ViewModifier {
     @Binding var currentTab: NavigationTab
-    @Binding var isShowingPreferences: Bool
     let onExportTrigger: () -> Void
     let onImportTrigger: () -> Void
     let onCheckUpdates: () -> Void
@@ -219,7 +260,7 @@ private struct NavigationNotificationsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenPreferences"))) { _ in
-                isShowingPreferences = true
+                currentTab = .settings
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExportBackup"))) { _ in
                 onExportTrigger()
@@ -233,6 +274,7 @@ private struct NavigationNotificationsModifier: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SwitchToProjectTab"))) { _ in
                 currentTab = .project
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SwitchToCatalogTab"))) { _ in currentTab = .projects }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SwitchToTemplatesTab"))) { _ in
                 currentTab = .templates
             }

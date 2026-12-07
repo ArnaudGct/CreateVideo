@@ -6,15 +6,8 @@ import Combine
 public class CreateVideoViewModel: ObservableObject {
     @Published public var config = ProjectConfiguration()
     @Published public var templates: [Template] = []
-    @Published public var selectedTemplateID: UUID? {
-        didSet {
-            if let tpl = selectedTemplate {
-                PreferencesService.shared.lastTemplateName = tpl.name
-                PreferencesService.shared.lastTemplateID = tpl.id.uuidString
-            }
-        }
-    }
-    
+    @Published public var selectedTemplateID: UUID?
+
     @Published public var parameters: [ProjectParameter] = []
     
     // Base de données clients
@@ -90,7 +83,9 @@ public class CreateVideoViewModel: ObservableObject {
     }
     
     public func loadTemplates() {
-        templates = fileSystem.getTemplates()
+        let previous = selectedTemplate?.name
+        templates = fileSystem.getTemplates().sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        selectedTemplateID = templates.first { $0.name == previous }?.id
         ensureTemplateSelection()
     }
     
@@ -145,7 +140,16 @@ public class CreateVideoViewModel: ObservableObject {
     
     public func loadClients() {
         clients = clientService.getClients()
-        syncSelectedClientWithInput()
+        if let old = selectedClient, let local = clients.first(where:{ $0.id == old.id }) {
+            if old.structureMode != local.structureMode || old.syncedTemplateName != local.syncedTemplateName {
+                selectedClient = nil
+                selectClient(local)
+            } else {
+                var refreshed = local
+                refreshed.name = old.name
+                selectedClient = refreshed
+            }
+        }
     }
     
     public var clientParameter: ProjectParameter? {
@@ -183,6 +187,7 @@ public class CreateVideoViewModel: ObservableObject {
     
     public func selectTemplateByUser(_ template: Template) {
         selectedTemplateID = template.id
+        if selectedClient?.structureMode == .standard || selectedClient == nil { preferences.lastTemplateName = template.name }
         if let client = selectedClient {
             if client.structureMode == .templateSync {
                 let clientTplName = client.syncedTemplateName ?? "Montage Vidéo"
@@ -226,8 +231,17 @@ public class CreateVideoViewModel: ObservableObject {
     }
     
     public func selectClient(_ client: Client) {
-        updateClientInput(to: client.name)
+        let changed = selectedClient?.id != client.id
         selectedClient = client
+        if let p = clientParameter { config.dynamicValues[p.id] = client.name }
+        guard changed else { return }
+        isManualTemplateOverride = false
+        useCustomClientStructureIfAvailable = client.structureMode != .standard
+        if client.structureMode == .standard {
+            if let preferred = templates.first(where: { $0.name == preferences.lastTemplateName }) ?? templates.first(where: { $0.name.localizedCaseInsensitiveContains("montage") }) {
+                selectedTemplateID = preferred.id
+            }
+        } else { resetToClientTemplate() }
     }
     
     public func quickCreateClient(name: String) -> Client {
@@ -255,90 +269,53 @@ public class CreateVideoViewModel: ObservableObject {
         return true
     }
     
-    public func generate() {
-        var templateToUse: Template? = selectedTemplate
-        var customFilesToInject: [(sourceFileURL: URL, relativeFolderPath: String, targetFileName: String)] = []
-        
-        if let client = selectedClient, useCustomClientStructureIfAvailable && !isManualTemplateOverride {
+    @Published var lastResult: URL?
+    var onGenerated: ((URL) -> Void)?
+
+    func folderPlan() throws -> FolderPlan {
+        if let client = selectedClient, useCustomClientStructureIfAvailable, !isManualTemplateOverride {
             switch client.structureMode {
-            case .templateSync:
-                if let syncedName = client.syncedTemplateName,
-                   let matchingTemplate = templates.first(where: { $0.name == syncedName }) {
-                    templateToUse = matchingTemplate
-                }
-                for customFile in client.customFiles {
-                    let storedURL = clientService.getStoredFileURL(for: client, customFile: customFile)
-                    if FileManager.default.fileExists(atPath: storedURL.path) {
-                        customFilesToInject.append((
-                            sourceFileURL: storedURL,
-                            relativeFolderPath: customFile.relativeFolderPath,
-                            targetFileName: customFile.targetFileName
-                        ))
-                    }
-                }
-                
             case .fullyCustom:
-                if clientService.hasCustomStructure(for: client) {
-                    templateToUse = clientService.asTemplate(for: client)
+                guard clientService.hasCustomStructure(for: client) else { throw CreationError("La structure de ce client est vide ou introuvable.") }
+                return FolderPlan(template: clientService.asTemplate(for: client), injections: [])
+            case .templateSync:
+                let name = client.syncedTemplateName ?? "Montage Vidéo"
+                guard let tpl = templates.first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) else {
+                    throw CreationError("Modèle associé introuvable : " + name)
                 }
-                
-            case .standard:
-                templateToUse = selectedTemplate
+                let files: [Injection] = client.customFiles.map { (clientService.getStoredFileURL(for: client, customFile: $0), $0.relativeFolderPath, $0.targetFileName) }
+                try TemplateEngineService.validate(files)
+                return FolderPlan(template: tpl, injections: files)
+            case .standard: break
             }
         }
-        
-        guard let template = templateToUse else {
-            errorMessage = "Veuillez sélectionner un template."
-            return
-        }
-        
-        guard config.destinationURL != nil else {
-            errorMessage = "Veuillez sélectionner un dossier de destination."
-            return
-        }
-        
-        // Vérifier les champs requis
-        for param in parameters where param.isRequired {
-            let val = config.dynamicValues[param.id] ?? ""
-            if val.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                errorMessage = "Le champ '\(param.name)' est requis."
-                return
+        guard let tpl = selectedTemplate else { throw CreationError("Sélectionnez un modèle.") }
+        return FolderPlan(template: tpl, injections: [])
+    }
+
+    public func generate() {
+        guard !isGenerating else { return }
+        do {
+            for p in parameters where p.isRequired && (config.dynamicValues[p.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                throw CreationError("Renseignez le champ « " + p.name + " ».")
             }
-        }
-        
-        isGenerating = true
-        errorMessage = nil
-        
-        Task {
-            do {
-                let url = try await engine.generateProject(
-                    from: template,
-                    config: config,
-                    parameters: parameters,
-                    customFilesToInject: customFilesToInject
-                )
-                
-                if let selectedTemplateID = selectedTemplateID {
-                    preferences.lastTemplateID = selectedTemplateID.uuidString
-                }
-                
-                if openInFinderAfterCreation {
-                    fileSystem.openInFinder(url: url)
-                }
-                
-                if quitAfterCreation {
-                    DispatchQueue.main.async {
-                        NSApplication.shared.terminate(nil)
-                    }
-                }
-                
-            } catch TemplateEngineServiceError.destinationExists {
-                errorMessage = "Un dossier avec ce nom existe déjà à la destination."
-            } catch {
-                errorMessage = "Erreur lors de la génération : \(error.localizedDescription)"
+            let plan = try folderPlan()
+            let configuration = config, fields = parameters, callback = onGenerated
+            lastResult = nil
+            errorMessage = nil
+            isGenerating = true
+            Task {
+                defer { isGenerating = false }
+                do {
+                    let result = try await engine.generateProject(from: plan.template, config: configuration, parameters: fields, customFilesToInject: plan.injections)
+                    lastResult = result
+                    callback?(result)
+                    if openInFinderAfterCreation { fileSystem.openInFinder(url: result) }
+                    if quitAfterCreation { NSApp.terminate(nil) }
+                } catch TemplateEngineServiceError.destinationExists {
+                    errorMessage = "Ce dossier existe déjà. Modifiez le nom ou la destination."
+                } catch { errorMessage = error.localizedDescription }
             }
-            
-            isGenerating = false
-        }
+        } catch { errorMessage = error.localizedDescription }
     }
 }

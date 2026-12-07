@@ -5,6 +5,7 @@ public struct ClientStructureEditorView: View {
     let client: Client
     let onStructureChanged: (() -> Void)?
     
+    @State private var replacement: URL?
     @State private var nodes: [FileNode] = []
     @State private var selectedNodeId: URL?
     @State private var renamingNodeId: URL?
@@ -35,33 +36,20 @@ public struct ClientStructureEditorView: View {
                         .foregroundColor(.secondary)
                 }
                 
-                Spacer()
-                
-                // Cloner depuis un template
-                Menu {
-                    ForEach(FileManagerService.shared.getTemplates()) { tpl in
-                        Button("Remplacer par '\(tpl.name)'") {
-                            ClientService.shared.resetCustomStructure(for: client, fromTemplate: tpl.sourceURL)
-                            refreshTree()
-                            onStructureChanged?()
-                        }
-                    }
-                } label: {
-                    Label("Réinitialiser depuis un template", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .controlSize(.small)
-                
+            }
+            .padding(.horizontal, 14).padding(.top, 14)
+            ControlFlow(spacing: 8) {
+                let models = FileManagerService.shared.getTemplates()
+                SearchChoice(title: "Reprendre un modèle", icon: "arrow.triangle.2.circlepath", prompt: "Rechercher un modèle",
+                             rows: models.map { ChoiceRow(value: $0.sourceURL, title: $0.name) }) { url in
+                    replacement = url
+                }.fixedSize()
                 Button(action: importExternalFile) {
-                    Label("Importer un fichier...", systemImage: "square.and.arrow.down")
-                }
-                .controlSize(.small)
-                
+                    Label("Importer un fichier…", systemImage: "square.and.arrow.down")
+                }.buttonStyle(StudioButton(primary: false))
                 Button("Ouvrir dans le Finder") {
                     FileManagerService.shared.openInFinder(url: clientFolderURL)
-                }
-                .buttonStyle(.plain)
-                .foregroundColor(.accentColor)
-                .font(.callout)
+                }.buttonStyle(StudioButton(primary: false))
             }
             .padding(14)
             .background(Color(nsColor: .windowBackgroundColor))
@@ -97,7 +85,7 @@ public struct ClientStructureEditorView: View {
                         refreshTree()
                         onStructureChanged?()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(StudioButton(primary: true))
                     Spacer()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -151,7 +139,7 @@ public struct ClientStructureEditorView: View {
             
             // Bottom Toolbar
             HStack(spacing: 12) {
-                Menu {
+                ActionMenu(title: "Ajouter", icon: "plus") {
                     Button(action: { createItem(type: .folder, in: selectedNodeUrl) }) {
                         Label("Nouveau Dossier", systemImage: "folder.badge.plus")
                     }
@@ -165,25 +153,15 @@ public struct ClientStructureEditorView: View {
                     FileCreationGroup { ext in
                         createItem(type: .file(ext), in: selectedNodeUrl)
                     }
-                } label: {
-                    Image(systemName: "plus")
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
                 }
-                .menuIndicator(.hidden)
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                
                 Button(action: {
                     if let url = selectedNodeId {
                         deleteItem(at: url)
                     }
                 }) {
-                    Image(systemName: "minus")
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
+                    Label("Supprimer", systemImage: "trash")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(StudioButton(primary: false))
                 .disabled(selectedNodeId == nil)
                 
                 Spacer()
@@ -209,6 +187,15 @@ public struct ClientStructureEditorView: View {
             renamingNodeId = nil
             expandedNodes.removeAll()
             refreshTree()
+        }
+        .confirmationDialog("Remplacer la structure de " + client.name + " ?", isPresented: Binding(
+            get: { replacement != nil }, set: { if !$0 { replacement = nil } }), presenting: replacement) { url in
+            Button("Remplacer par " + url.lastPathComponent, role: .destructive) {
+                ClientService.shared.resetCustomStructure(for: client, fromTemplate: url)
+                refreshTree()
+                onStructureChanged?()
+            }
+            Button("Annuler", role: .cancel) {}
         }
         .alert("Supprimer cet élément ?", isPresented: $showDeleteConfirmation) {
             Button("Supprimer", role: .destructive) {

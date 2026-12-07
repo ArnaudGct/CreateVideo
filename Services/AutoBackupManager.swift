@@ -42,8 +42,7 @@ public class AutoBackupManager: ObservableObject {
     }
     
     public var backupsDirectory: URL {
-        let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("CreateVideo/Backups", isDirectory: true)
+        let dir = Workspace.support.appendingPathComponent("Backups", isDirectory: true)
         if !fileManager.fileExists(atPath: dir.path) {
             try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
         }

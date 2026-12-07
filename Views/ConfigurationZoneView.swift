@@ -13,16 +13,16 @@ public struct ConfigurationZoneView: View {
         VStack(alignment: .leading, spacing: 20) {
             // En-tête
             VStack(alignment: .leading, spacing: 4) {
-                Text("Champs Personnalisés")
-                    .font(.headline)
-                Text("L'ordre et la valeur de ces champs définissent la structure finale du nom de vos projets.")
+                Text("Champs de nommage")
+                    .font(Studio.font(21, .semibold))
+                Text("Le nom du dossier reprend ces champs dans l’ordre du tableau.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
             
             // Aperçu & Séparateur
             VStack(alignment: .leading, spacing: 8) {
-                Text("Aperçu du dossier généré :")
+                Text("Aperçu du nom du dossier")
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
@@ -35,14 +35,9 @@ public struct ConfigurationZoneView: View {
                     .cornerRadius(6)
                 
                 HStack {
-                    Text("Caractère de séparation :")
-                    Picker("", selection: $viewModel.projectNameSeparator) {
-                        Text("Espace Tiret Espace ( - )").tag(" - ")
-                        Text("Espace Underscore Espace ( _ )").tag(" _ ")
-                        Text("Tiret (-)").tag("-")
-                        Text("Underscore (_)").tag("_")
-                    }
-                    .labelsHidden()
+                    Text("Séparateur")
+                    ValueChoice(prompt: "Rechercher un séparateur", icon: "textformat", selection: $viewModel.projectNameSeparator,
+                                values: [" - ", " _ ", "-", "_"]) { "A" + $0 + "B" }
                     .frame(width: 200)
                 }
             }
@@ -95,11 +90,13 @@ public struct ConfigurationZoneView: View {
                 Button("Terminer") {
                     dismiss()
                 }
+                .buttonStyle(StudioButton(primary: false))
                 .keyboardShortcut(.defaultAction)
             }
         }
         .padding(24)
         .frame(minWidth: 620, minHeight: 520)
+        .font(Studio.font(14))
     }
     
     // MARK: - Subviews
@@ -112,13 +109,12 @@ public struct ConfigurationZoneView: View {
             Button(action: {
                 let newParam = ProjectParameter(name: "Nouveau Champ")
                 viewModel.parameters.append(newParam)
+                selectedParam = newParam.id
                 PreferencesService.shared.customParameters = viewModel.parameters
             }) {
-                Image(systemName: "plus")
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
+                Label("Ajouter", systemImage: "plus")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StudioButton(primary: false))
             
             Button(action: {
                 if let idToRemove = selectedParam, !isSystemParam {
@@ -129,11 +125,9 @@ public struct ConfigurationZoneView: View {
                     }
                 }
             }) {
-                Image(systemName: "minus")
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
+                Label("Supprimer", systemImage: "trash")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StudioButton(primary: false))
             .disabled(selectedParam == nil || isSystemParam)
             
             Divider()
@@ -147,11 +141,9 @@ public struct ConfigurationZoneView: View {
                     PreferencesService.shared.customParameters = viewModel.parameters
                 }
             }) {
-                Image(systemName: "chevron.up")
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
+                Label("Monter", systemImage: "arrow.up")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StudioButton(primary: false))
             .disabled(selectedParam == nil || viewModel.parameters.first?.id == selectedParam)
             
             Button(action: {
@@ -162,11 +154,9 @@ public struct ConfigurationZoneView: View {
                     PreferencesService.shared.customParameters = viewModel.parameters
                 }
             }) {
-                Image(systemName: "chevron.down")
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
+                Label("Descendre", systemImage: "arrow.down")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StudioButton(primary: false))
             .disabled(selectedParam == nil || viewModel.parameters.last?.id == selectedParam)
             
             Spacer()
@@ -208,12 +198,12 @@ public struct ConfigurationZoneView: View {
                         }
                     }
                 ))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(StudioInput())
                 .disabled(currentParam.isSystem)
                 
                 LabeledContent("Type") {
                     HStack {
-                        Picker("", selection: Binding(
+                        ValueChoice(prompt: "Rechercher un type", icon: "character", selection: Binding(
                             get: { viewModel.parameters[index].type },
                             set: {
                                 viewModel.parameters[index].type = $0
@@ -224,31 +214,17 @@ public struct ConfigurationZoneView: View {
                                 }
                                 PreferencesService.shared.customParameters = viewModel.parameters
                             }
-                        )) {
-                            ForEach(ParameterType.allCases) { t in
-                                Text(t.rawValue).tag(t)
-                            }
-                        }
-                        .labelsHidden()
+                        ), values: ParameterType.allCases) { $0.rawValue }
                         .disabled(currentParam.isSystem)
                         
                         if viewModel.parameters[index].type == .date {
-                            Picker("", selection: Binding(
+                            ValueChoice(prompt: "Rechercher un format de date", icon: "calendar", selection: Binding(
                                 get: { viewModel.parameters[index].defaultValue },
                                 set: { 
                                     viewModel.parameters[index].defaultValue = $0
                                     PreferencesService.shared.customParameters = viewModel.parameters
                                 }
-                            )) {
-                                Text("yyyy-MM-dd").tag("yyyy-MM-dd")
-                                Text("dd-MM-yyyy").tag("dd-MM-yyyy")
-                                Text("MM-dd-yyyy").tag("MM-dd-yyyy")
-                                Text("yyyyMMdd").tag("yyyyMMdd")
-                                Text("ddMMyyyy").tag("ddMMyyyy")
-                                Text("yy-MM-dd").tag("yy-MM-dd")
-                                Text("dd-MM-yy").tag("dd-MM-yy")
-                            }
-                            .labelsHidden()
+                            ), values: ["yyyy-MM-dd", "dd-MM-yyyy", "MM-dd-yyyy", "yyyyMMdd", "ddMMyyyy", "yy-MM-dd", "dd-MM-yy"]) { $0 }
                         }
                     }
                 }

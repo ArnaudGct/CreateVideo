@@ -34,26 +34,8 @@ public class ClientService {
         return dir
     }
     
-    public init() {
-        migrateOldDataIfNeeded()
-    }
-    
-    private func migrateOldDataIfNeeded() {
-        // Migration de l'ancien clients.json à la racine des templates
-        let oldJSON = rootDirectory.appendingPathComponent("clients.json")
-        if fileManager.fileExists(atPath: oldJSON.path) && !fileManager.fileExists(atPath: clientsJSONURL.path) {
-            try? fileManager.moveItem(at: oldJSON, to: clientsJSONURL)
-        } else if fileManager.fileExists(atPath: oldJSON.path) {
-            try? fileManager.removeItem(at: oldJSON)
-        }
-        
-        // Suppression/nettoyage de l'ancien dossier ClientsStructures visible
-        let oldStructures = rootDirectory.appendingPathComponent("ClientsStructures")
-        if fileManager.fileExists(atPath: oldStructures.path) {
-            try? fileManager.removeItem(at: oldStructures)
-        }
-    }
-    
+    public init() {}
+
     // MARK: - CRUD Clients
     
     public func getClients() -> [Client] {
@@ -69,7 +51,7 @@ public class ClientService {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .prettyPrinted
         if let data = try? encoder.encode(clients) {
-            try? data.write(to: clientsJSONURL)
+            try? data.write(to: clientsJSONURL, options: .atomic)
             AutoBackupManager.shared.scheduleAutoBackup()
         }
     }
@@ -79,11 +61,12 @@ public class ClientService {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = trimmedName.isEmpty ? "Nouveau Client" : trimmedName
         
-        let client = Client(
+        var client = Client(
             name: finalName,
             notes: notes,
             structureMode: structureMode
         )
+        try? ClientSources(library: rootDirectory).prepareFolder(&client)
         clients.append(client)
         saveClients(clients)
         
@@ -99,6 +82,7 @@ public class ClientService {
         if let index = clients.firstIndex(where: { $0.id == client.id }) {
             var updated = client
             updated.updatedAt = Date()
+            ClientSources(library: rootDirectory).refreshModelLink(updated)
             clients[index] = updated
             saveClients(clients)
             
@@ -121,39 +105,30 @@ public class ClientService {
     
     // MARK: - Gestion des fichiers personnalisés (Mode Synchronisé)
     
-    public func clientFilesDirectory(for client: Client) -> URL {
-        let dir = clientsDataDirectory.appendingPathComponent("files").appendingPathComponent(client.id.uuidString)
-        if !fileManager.fileExists(atPath: dir.path) {
-            try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
-        }
-        return dir
+    public func sourcesFolder(for client: Client) -> URL {
+        ClientSources(library: rootDirectory).folder(client)
     }
-    
+
     public func getStoredFileURL(for client: Client, customFile: ClientCustomFile) -> URL {
-        clientFilesDirectory(for: client).appendingPathComponent(customFile.storedFileName)
+        ClientSources(library: rootDirectory).source(customFile, for: client)
     }
-    
+
     public func addCustomFile(
         for client: inout Client,
         from sourceURL: URL,
         relativeFolderPath: String,
         targetFileName: String
     ) -> ClientCustomFile? {
-        let dir = clientFilesDirectory(for: client)
-        let fileId = UUID()
-        let ext = sourceURL.pathExtension
-        let storedFileName = "\(fileId.uuidString).\(ext.isEmpty ? "file" : ext)"
-        let destination = dir.appendingPathComponent(storedFileName)
-        
+        let sources = ClientSources(library: rootDirectory)
         do {
-            try fileManager.copyItem(at: sourceURL, to: destination)
-            let customFile = ClientCustomFile(
-                id: fileId,
+            try sources.prepareFolder(&client)
+            var customFile = ClientCustomFile(
                 originalFileName: sourceURL.lastPathComponent,
                 relativeFolderPath: relativeFolderPath,
                 targetFileName: targetFileName.isEmpty ? sourceURL.lastPathComponent : targetFileName,
-                storedFileName: storedFileName
+                storedFileName: UUID().uuidString
             )
+            try sources.store(sourceURL, file: &customFile, client: client, reserved: [])
             client.customFiles.append(customFile)
             updateClient(client)
             return customFile
@@ -205,7 +180,7 @@ public class ClientService {
     // MARK: - Gestion de l'arborescence personnalisée du client
     
     public func customStructureURL(for client: Client) -> URL {
-        clientStructuresDirectory.appendingPathComponent(client.id.uuidString)
+        ClientSources(library: rootDirectory).structure(client)
     }
     
     public func hasCustomStructure(for client: Client) -> Bool {

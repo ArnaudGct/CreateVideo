@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ProjectConfiguration: Codable {
+public struct ProjectConfiguration: Codable, Equatable {
     public var destinationURL: URL?
     
     // Dictionnaire reliant l'id d'un paramètre à la valeur saisie par l'utilisateur

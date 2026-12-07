@@ -33,8 +33,7 @@ public struct TemplateEditorView: View {
                     Button("Ouvrir dans le Finder") {
                         FileManagerService.shared.openInFinder(url: template.sourceURL)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundColor(.accentColor)
+                    .buttonStyle(StudioButton(primary: false))
                 }
                 .padding()
                 
@@ -44,7 +43,7 @@ public struct TemplateEditorView: View {
             if nodes.isEmpty {
                 VStack {
                     Spacer()
-                    Text("Ce template est vide.")
+                    Text("Ce modèle est vide.")
                         .foregroundColor(.secondary)
                     Spacer()
                 }
@@ -98,29 +97,19 @@ public struct TemplateEditorView: View {
             
             // Bottom Toolbar
             HStack(spacing: 16) {
-                Menu {
+                ActionMenu(title: "Ajouter", icon: "plus") {
                     FileCreationMenuContent { type in
                         createItem(type: type, in: selectedNodeUrl)
                     }
-                } label: {
-                    Image(systemName: "plus")
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
                 }
-                .menuIndicator(.hidden) // Supprime la flèche moche
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                
                 Button(action: {
                     if let url = selectedNodeId {
                         deleteItem(at: url)
                     }
                 }) {
-                    Image(systemName: "minus")
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
+                    Label("Supprimer", systemImage: "trash")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(StudioButton(primary: false))
                 .disabled(selectedNodeId == nil)
                 
                 Spacer()

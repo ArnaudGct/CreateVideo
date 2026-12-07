@@ -7,8 +7,7 @@ public class FileManagerService {
     
     // Default location: ~/Documents/ProjectBuilderTemplates
     public var defaultTemplatesDirectory: URL {
-        let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let templatesPath = docs.appendingPathComponent("ProjectBuilderTemplates")
+        let templatesPath = Workspace.library
         if !fileManager.fileExists(atPath: templatesPath.path) {
             try? fileManager.createDirectory(at: templatesPath, withIntermediateDirectories: true, attributes: nil)
             createDefaultTemplate(at: templatesPath)

@@ -38,7 +38,7 @@ struct UpdateSheetView: View {
                         .foregroundColor(.secondary)
                         .padding(.bottom, 4)
                     
-                    Text(updateManager.releaseNotes)
+                    Text(updateManager.releaseNotes.isEmpty ? "Ouvrez le DMG téléchargé et glissez CreateVideo dans Applications." : updateManager.releaseNotes)
                         .font(.body)
                         .multilineTextAlignment(.leading)
                 }
@@ -55,24 +55,18 @@ struct UpdateSheetView: View {
                     updateManager.openUpdatePage()
                 }) {
                     Text("Télécharger la mise à jour")
-                        .font(.headline)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(StudioButton(primary: true))
+                .disabled(updateManager.checking)
                 
                 Button(action: {
                     dismiss()
                 }) {
                     Text("Plus tard")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(Color.clear)
                 }
-                .buttonStyle(PlainButtonStyle())
+                .buttonStyle(StudioButton(primary: false))
             }
         }
         .padding(32)

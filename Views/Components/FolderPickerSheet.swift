@@ -168,7 +168,7 @@ public struct FolderPickerSheet: View {
                 Button("Annuler") {
                     dismiss()
                 }
-                .keyboardShortcut(.cancelAction)
+                .buttonStyle(StudioButton(primary: false)).keyboardShortcut(.cancelAction)
                 
                 Spacer()
                 
@@ -184,7 +184,7 @@ public struct FolderPickerSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StudioButton(primary: true))
             }
             .padding(16)
             .background(Color(nsColor: .windowBackgroundColor))
@@ -383,11 +383,8 @@ public struct BatchFolderPickerSheet: View {
                         .background(Color.accentColor.opacity(0.06))
                     }
 
-                    Picker("Affecter le dossier à", selection: $applyFolderToAll) {
-                        Text("Tous les fichiers").tag(true)
-                        Text("Ce fichier uniquement").tag(false)
-                    }
-                    .pickerStyle(.segmented)
+                    ValueChoice(prompt: "Affecter le dossier à", icon: "doc.on.doc", selection: $applyFolderToAll,
+                                values: [true, false]) { $0 ? "Tous les fichiers" : "Ce fichier uniquement" }
                     .padding(12)
 
                     ScrollView {
@@ -417,7 +414,7 @@ public struct BatchFolderPickerSheet: View {
                                     let ext = currentFile.sourceURL.pathExtension
                                     files[selectedIndex].targetFileName = ext.isEmpty ? "[template]" : "[template].\(ext)"
                                 }
-                                .controlSize(.small)
+                                .buttonStyle(StudioButton(primary: false))
                                 .help("Renommer automatiquement ce fichier avec le nom du projet")
                             }
                         }
@@ -432,19 +429,19 @@ public struct BatchFolderPickerSheet: View {
 
             HStack {
                 Button("Annuler") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(StudioButton(primary: false)).keyboardShortcut(.cancelAction)
 
                 Spacer()
 
                 Button("Précédent") {
                     selectedIndex = max(0, selectedIndex - 1)
                 }
-                .disabled(selectedIndex == 0)
+                .buttonStyle(StudioButton(primary: false)).disabled(selectedIndex == 0)
 
                 Button("Suivant") {
                     selectedIndex = min(files.count - 1, selectedIndex + 1)
                 }
-                .disabled(selectedIndex >= files.count - 1)
+                .buttonStyle(StudioButton(primary: false)).disabled(selectedIndex >= files.count - 1)
 
                 Button("Importer les \(files.count) fichiers") {
                     let imports = files.map {
@@ -460,7 +457,7 @@ public struct BatchFolderPickerSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StudioButton(primary: true))
             }
             .padding(16)
         }

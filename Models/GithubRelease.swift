@@ -1,19 +1,15 @@
 import Foundation
 
-struct GithubRelease: Codable {
+struct GithubRelease: Decodable {
+    struct Asset: Decodable {
+        let name, state, browser_download_url: String
+    }
     let tagName: String
-    let name: String?
     let body: String?
-    let htmlUrl: String
-    let draft: Bool
-    let prerelease: Bool
-    
+    let draft, prerelease: Bool
+    let assets: [Asset]
     enum CodingKeys: String, CodingKey {
         case tagName = "tag_name"
-        case name
-        case body
-        case htmlUrl = "html_url"
-        case draft
-        case prerelease
+        case body, draft, prerelease, assets
     }
 }

@@ -35,39 +35,10 @@ public struct SettingsView: View {
     }
     
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                // En-tête
-                HStack(spacing: 10) {
-                    Image(systemName: "gearshape.fill")
-                        .font(.title2)
-                        .foregroundColor(.accentColor)
-                    Text("Réglages")
-                        .font(.title2.bold())
-                    Spacer()
-                }
-                .padding(.bottom, 2)
-                
-                // Section 1 : Sauvegarde Manuelle et synchronisation
-                manualSyncSection
-                
-                // Section 2 : Sauvegardes Automatiques et historique
-                autoBackupSection
-                
-                Spacer(minLength: 12)
-                
-                // Bouton Fermer
-                HStack {
-                    Spacer()
-                    Button("Fermer") {
-                        dismiss()
-                    }
-                    .keyboardShortcut(.defaultAction)
-                }
-            }
-            .padding(24)
+        VStack(alignment: .leading, spacing: 18) {
+            manualSyncSection
+            autoBackupSection
         }
-        .frame(minWidth: 580, minHeight: 520)
         .alert("Confirmer l'importation", isPresented: $showImportConfirmation) {
             Button("Remplacer et restaurer", role: .destructive) {
                 confirmImport()
@@ -85,7 +56,7 @@ public struct SettingsView: View {
             Button("Annuler", role: .cancel) {}
         } message: {
             if let item = backupToRestore {
-                Text("Voulez-vous restaurer le point de sauvegarde automatique du \(item.formattedDate) (\(item.formattedSize)) ?\n\nAttention : vos templates, clients et réglages actuels seront remplacés par ce snapshot.")
+                Text("Voulez-vous restaurer le point de sauvegarde automatique du \(item.formattedDate) (\(item.formattedSize)) ?\n\nAttention : vos modèles, clients et réglages actuels seront remplacés par ce snapshot.")
             } else {
                 Text("Voulez-vous restaurer cette sauvegarde ?")
             }
@@ -121,12 +92,12 @@ public struct SettingsView: View {
             }
             Button("OK", role: .cancel) {}
         } message: {
-            Text("L'ensemble de vos templates, base clients, presets et réglages a été exporté avec succès.")
+            Text("L'ensemble de vos modèles, base clients, presets et réglages a été exporté avec succès.")
         }
         .alert("Restauration terminée avec succès !", isPresented: $showImportSuccess) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Tous vos templates, clients, presets et réglages ont été restaurés et sont immédiatement prêts à l'emploi.")
+            Text("Tous vos modèles, clients, presets et réglages ont été restaurés et sont immédiatement prêts à l'emploi.")
         }
         .alert("Point de sauvegarde restauré !", isPresented: $showRestoreSuccess) {
             Button("OK", role: .cancel) {}
@@ -146,63 +117,30 @@ public struct SettingsView: View {
     // MARK: - Sections UI
     
     private var manualSyncSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
-                    .foregroundColor(.accentColor)
-                    .font(.title3)
-                Text("Export et synchronisation")
-                    .font(.headline)
-            }
-            
-            Text("Exportez un fichier universel unique (.createvideo) contenant l'intégralité de vos templates, clients, presets After Effects/Premiere et paramètres pour le transférer facilement vers un autre Mac.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            
-            HStack(spacing: 12) {
+        StudioSettingsSection("Export et import") {
+            Text("Le fichier .createvideo contient les modèles, les clients, leurs fichiers et les réglages de ce Mac.")
+                .font(Studio.font(13))
+                .foregroundStyle(.secondary)
+            ControlFlow(spacing: 10) {
                 Button(action: exportAllData) {
                     Label("Exporter toutes les données...", systemImage: "square.and.arrow.up")
                 }
-                .controlSize(.regular)
+                .buttonStyle(StudioButton(primary: false))
                 
                 Button(action: importDataBackup) {
                     Label("Importer une sauvegarde...", systemImage: "square.and.arrow.down")
                 }
-                .controlSize(.regular)
+                .buttonStyle(StudioButton(primary: false))
             }
             .padding(.top, 4)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .cornerRadius(8)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.secondary.opacity(0.15), lineWidth: 1)
-        )
     }
     
     private var autoBackupSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .foregroundColor(.accentColor)
-                    .font(.title3)
-                Text("Sauvegardes Automatiques et historique")
-                    .font(.headline)
-                
-                Spacer()
-                
-                if autoBackupManager.isBackingUp {
-                    ProgressView()
-                        .scaleEffect(0.7)
-                    Text("Sauvegarde en cours...")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
+        StudioSettingsSection("Sauvegardes automatiques") {
+            if autoBackupManager.isBackingUp {
+                ProgressView("Sauvegarde en cours…").controlSize(.small)
             }
-            
             // Interrupteur d'activation
             Toggle("Activer les sauvegardes automatiques en arrière-plan", isOn: Binding(
                 get: { isAutoBackupEnabled },
@@ -211,70 +149,45 @@ public struct SettingsView: View {
                     PreferencesService.shared.isAutoBackupEnabled = $0
                 }
             ))
-            .font(.subheadline.bold())
+            .font(Studio.font(14))
             
             if isAutoBackupEnabled {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top, spacing: 14) {
+                    ControlFlow(spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Fréquence :")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
-                            Picker("", selection: Binding(
-                                get: { autoBackupFrequency },
-                                set: {
+                            ValueChoice(prompt: "Rechercher une fréquence", icon: "clock", selection: Binding(
+                                get: { autoBackupFrequency }, set: {
                                     autoBackupFrequency = $0
                                     PreferencesService.shared.autoBackupFrequency = $0
-                                }
-                            )) {
-                                ForEach(AutoBackupFrequency.allCases) { freq in
-                                    Text(freq.rawValue).tag(freq)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 170)
+                                }), values: AutoBackupFrequency.allCases) { $0.rawValue }
+                            .frame(maxWidth: 195)
                         }
                         
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Conservation :")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
-                            Picker("", selection: Binding(
-                                get: { autoBackupRetentionDays },
-                                set: {
+                            ValueChoice(prompt: "Rechercher une durée", icon: "calendar", selection: Binding(
+                                get: { autoBackupRetentionDays }, set: {
                                     autoBackupRetentionDays = $0
                                     PreferencesService.shared.autoBackupRetentionDays = $0
-                                }
-                            )) {
-                                Text("7 jours").tag(7)
-                                Text("15 jours").tag(15)
-                                Text("30 jours").tag(30)
-                                Text("90 jours").tag(90)
-                                Text("Illimité").tag(-1)
-                            }
-                            .labelsHidden()
-                            .frame(width: 110)
+                                }), values: [7, 15, 30, 90, -1]) { $0 == -1 ? "Illimité" : "\($0) jours" }
+                            .frame(maxWidth: 150)
                         }
                         
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Limite :")
                                 .font(.caption.bold())
                                 .foregroundColor(.secondary)
-                            Picker("", selection: Binding(
-                                get: { autoBackupMaxCount },
-                                set: {
+                            ValueChoice(prompt: "Rechercher une limite", icon: "tray", selection: Binding(
+                                get: { autoBackupMaxCount }, set: {
                                     autoBackupMaxCount = $0
                                     PreferencesService.shared.autoBackupMaxCount = $0
-                                }
-                            )) {
-                                Text("10 fichiers max").tag(10)
-                                Text("20 fichiers max").tag(20)
-                                Text("30 fichiers max").tag(30)
-                                Text("50 fichiers max").tag(50)
-                                Text("Illimité").tag(-1)
-                            }
-                            .labelsHidden()
-                            .frame(width: 130)
+                                }), values: [10, 20, 30, 50, -1]) { $0 == -1 ? "Illimité" : "\($0) fichiers max" }
+                            .frame(maxWidth: 175)
                         }
                     }
                 }
@@ -295,20 +208,20 @@ public struct SettingsView: View {
                     .foregroundColor(.secondary)
             }
             
-            HStack(spacing: 10) {
+            ControlFlow(spacing: 10) {
                 Button(action: {
                     autoBackupManager.performBackupNow()
                 }) {
                     Label("Sauvegarder maintenant", systemImage: "arrow.clockwise")
                 }
-                .controlSize(.small)
+                .buttonStyle(StudioButton(primary: false))
                 
                 Button(action: {
                     showClearAllConfirmation = true
                 }) {
                     Label("Vider l'historique", systemImage: "trash")
                 }
-                .controlSize(.small)
+                .buttonStyle(StudioButton(primary: false))
                 .disabled(autoBackupManager.backups.isEmpty)
                 
                 Button(action: {
@@ -316,7 +229,7 @@ public struct SettingsView: View {
                 }) {
                     Label("Ouvrir dans le Finder", systemImage: "folder")
                 }
-                .controlSize(.small)
+                .buttonStyle(StudioButton(primary: false))
             }
             .padding(.top, 2)
             
@@ -354,23 +267,16 @@ public struct SettingsView: View {
                                 backupToRestore = backup
                                 showRestoreConfirmation = true
                             }
-                            .buttonStyle(.plain)
-                            .font(.caption.bold())
-                            .foregroundColor(.accentColor)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(Color.accentColor.opacity(0.1))
-                            .cornerRadius(4)
+                            .buttonStyle(StudioButton(primary: false))
                             
                             Button(action: {
                                 backupToDelete = backup
                                 showDeleteBackupConfirmation = true
                             }) {
                                 Image(systemName: "trash")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(StudioButton(primary: false))
+                            .accessibilityLabel("Supprimer ce point de restauration")
                             .help("Supprimer ce point de restauration")
                         }
                         .padding(8)
@@ -381,14 +287,6 @@ public struct SettingsView: View {
                 .padding(.top, 4)
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .cornerRadius(8)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.secondary.opacity(0.15), lineWidth: 1)
-        )
     }
     
     // MARK: - Actions
@@ -499,6 +397,7 @@ public struct SettingsView: View {
             viewModel.loadTemplates()
             viewModel.loadClients()
             viewModel.reloadPreferences()
+            NotificationCenter.default.post(name:Notification.Name("RestoredCreateVideoLibrary"),object:nil)
             showImportSuccess = true
         } catch {
             errorMessage = error.localizedDescription
@@ -514,6 +413,7 @@ public struct SettingsView: View {
             viewModel.loadTemplates()
             viewModel.loadClients()
             viewModel.reloadPreferences()
+            NotificationCenter.default.post(name:Notification.Name("RestoredCreateVideoLibrary"),object:nil)
             showRestoreSuccess = true
         } catch {
             errorMessage = error.localizedDescription

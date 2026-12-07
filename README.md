@@ -1,41 +1,23 @@
-# CreateVideo - Projet macOS
+# CreateVideo pour Mac
 
-Application macOS permettant de générer automatiquement des structures de projets vidéo, avec des modèles configurables.
+CreateVideo prépare les dossiers d’un montage à partir d’un modèle et des fichiers propres au client. L’écran Créer affiche le projet du catalogue, le client, le modèle et les fichiers prévus avant la génération.
 
-## Lancer l'application en développement
+## Bibliothèque et catalogue
 
-Le projet utilise Swift Package Manager. Vous pouvez le lancer via la commande :
+La version installée retrouve le compte et le cache de Tracker sur le Mac. La connexion manuelle se trouve dans **Réglages → Catalogue**. Le jeton reste dans le Trousseau macOS. Les correspondances Notion viennent du serveur Tracker.
 
-```bash
-./build_and_run.sh
-```
+Les modèles communs se trouvent dans `~/Documents/ProjectBuilderTemplates`. Les sources personnalisées sont accessibles dans `Clients/<client>/<modèle>/`. La fiche client ouvre son dossier dans le Finder. Les fiches permettent également d’associer un dossier de montage existant à un projet ou un dossier de travail partagé à un client. La première migration conserve une copie de la bibliothèque antérieure dans le support applicatif de CreateVideo.
 
-## Créer une Release (Mise à jour & DMG)
+## Développement
 
-Le projet intègre un système de mise à jour automatique. Pour diffuser une nouvelle version :
+`./build_and_run.sh` compile et ouvre une version de développement avec une bibliothèque fictive indépendante. `Scripts/check.sh` vérifie le catalogue, les sources et les mises à jour. `Scripts/compare-legacy.sh` compare le moteur au commit `3f4fd64` dans des dossiers temporaires. Ses arguments facultatifs sont les chemins des bibliothèques avant et après migration.
 
-1. Assurez-vous d'avoir commité vos derniers changements.
-2. Exécutez le script de release en spécifiant la version souhaitée :
-   ```bash
-   ./release.sh 1.0.1
-   ```
-3. Cela va compiler l'application en mode `release` et générer un fichier d'installation `CreateVideo-v1.0.1.dmg`.
-4. Allez sur votre dépôt GitHub (`ArnaudGct/CreateVideo`) -> **Releases** -> **Draft a new release**.
-5. Créez un tag correspondant à la version (ex: `v1.0.1` ou `1.0.1`).
-6. Uploadez le fichier `.dmg` généré dans les assets de la release.
-7. Remplissez les notes de version et publiez la release.
-8. Les utilisateurs actuels recevront une notification au prochain lancement de l'application !
+## Publier une version
 
-## Dépannage : "Application endommagée" lors du téléchargement GitHub
+1. Exécuter `./release.sh 1.3.0` en remplaçant le numéro par celui de la version à publier.
+2. Créer une release GitHub avec le tag correspondant, par exemple `v1.3.0`, puis joindre `CreateVideo-v1.3.0.dmg`.
+3. Publier la release et vérifier que le workflow **Distribution macOS** a synchronisé la même version et la même empreinte SHA-256 sur Tracker.
 
-macOS intègre une protection appelée **Gatekeeper**. Lorsqu'une application n'est pas signée par un compte développeur Apple payant et qu'elle est téléchargée depuis Internet (via un navigateur), macOS lui ajoute un attribut de "quarantaine" et affiche le message : *"L'application est endommagée et doit être placée dans la corbeille."*
+CreateVideo vérifie les mises à jour au lancement. Le bouton de téléchargement relit la dernière version et ouvre le DMG dans le navigateur. Lorsque la release GitHub est privée ou inaccessible, le Mac lit le manifeste du serveur Tracker. Le téléchargement sur ce serveur nécessite une session Tracker connectée. Le workflow utilise le secret de publication `CREATEVIDEO_PUBLISH_KEY`.
 
-C'est un comportement normal pour les applications open-source non signées officiellement. Pour contourner ce problème de sécurité macOS de manière fiable :
-
-1. Déplacez l'application `.app` du DMG vers votre dossier **Applications**.
-2. Ouvrez le **Terminal** (Applications > Utilitaires > Terminal).
-3. Tapez la commande suivante et appuyez sur Entrée :
-   ```bash
-   xattr -cr /Applications/CreateVideo.app
-   ```
-4. Vous pouvez maintenant lancer l'application normalement depuis le dossier Applications !
+Le script utilise une identité Developer ID si la variable `DEVELOPER_ID_APPLICATION` est définie. À défaut, il applique une signature locale. La notarisation Apple est une étape distincte.

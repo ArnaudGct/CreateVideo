@@ -1,286 +1,359 @@
 import SwiftUI
 
-public struct ExecutionZoneView: View {
-    @ObservedObject var viewModel: CreateVideoViewModel
-    var onNavigateToTemplates: (() -> Void)? = nil
-    var onNavigateToClients: (() -> Void)? = nil
-    
-    @State private var isShowingParametersConfig = false
-    @State private var clientForStructureSheet: Client? = nil
-    @State private var searchText: String = ""
-    @State private var columnVisibility = NavigationSplitViewVisibility.all
-    
-    public init(
-        viewModel: CreateVideoViewModel,
-        onNavigateToTemplates: (() -> Void)? = nil,
-        onNavigateToClients: (() -> Void)? = nil
-    ) {
-        self.viewModel = viewModel
-        self.onNavigateToTemplates = onNavigateToTemplates
-        self.onNavigateToClients = onNavigateToClients
-    }
-    
-    private var filteredTemplates: [Template] {
-        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            return viewModel.templates
+struct ExecutionZoneView: View {
+  @ObservedObject var vm: CreateVideoViewModel
+  @ObservedObject var catalog: CatalogStore
+  @ObservedObject var draft: Preparation
+  @State private var searching = false
+  @State private var newProject: FormSeed?
+  @State private var naming = false
+  @FocusState private var projectFocus: Bool
+  var project: CatalogItem? { catalog.item(.projects, draft.project) }
+  var folderName: String { vm.config.finalProjectName(using: vm.parameters) }
+  var custom: Bool {
+    vm.selectedClient?.structureMode == .fullyCustom && vm.useCustomClientStructureIfAvailable
+      && !vm.isManualTemplateOverride
+  }
+  var modelTitle: String {
+    custom
+      ? "Structure de " + (vm.selectedClient?.name ?? "ce client")
+      : (vm.selectedTemplate?.name ?? "Choisir un modèle")
+  }
+  private var plan: Result<FolderPlan, Error> { Result { try vm.folderPlan() } }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      PageBar(title: "Préparer un montage", icon: "folder.badge.plus") { Spacer() }
+      GeometryReader { geo in
+        ScrollView {
+          let wide = geo.size.width >= 730
+          let layout =
+            wide
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 22))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 22))
+          layout {
+            inputs.frame(maxWidth: .infinity, alignment: .topLeading)
+            preview.frame(maxWidth: .infinity, alignment: .topLeading)
+          }.padding(24)
         }
-        return viewModel.templates.filter { $0.name.localizedCaseInsensitiveContains(trimmed) }
-    }
-    
-    public var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            // Colonne de gauche : Templates
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Text("Templates")
-                        .font(.headline)
-                    Text("\(viewModel.templates.count)")
-                        .font(.caption).bold()
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Color.secondary.opacity(0.15))
-                        .clipShape(Capsule())
-                    Spacer()
-                    if let onNavigateToTemplates = onNavigateToTemplates {
-                        Button(action: onNavigateToTemplates) {
-                            Label("Base Templates", systemImage: "square.grid.2x2")
-                                .font(.caption)
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundColor(.accentColor)
-                    }
-                }
-                .padding(.top, 16)
-                .padding(.horizontal, 16)
-                
-                // Recherche
-                HStack {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
-                    TextField("Rechercher un template...", text: $searchText)
-                        .textFieldStyle(.plain)
-                    if !searchText.isEmpty {
-                        Button(action: { searchText = "" }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(6)
-                .background(Color(nsColor: .controlBackgroundColor))
-                .cornerRadius(6)
-                .padding(.horizontal, 12)
-                
-                ScrollView {
-                    VStack(spacing: 2) {
-                        // Rangée spéciale Arborescence sur-mesure si client en mode libre
-                        if let client = viewModel.selectedClient, client.structureMode == .fullyCustom {
-                            let isCustomSelected = viewModel.useCustomClientStructureIfAvailable && !viewModel.isManualTemplateOverride
-                            HStack(spacing: 8) {
-                                Image(systemName: "folder.badge.gearshape.fill")
-                                    .foregroundColor(isCustomSelected ? .white : .accentColor)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text("Structure personnalisée")
-                                        .font(.system(.body, weight: isCustomSelected ? .semibold : .regular))
-                                    Text(client.name)
-                                        .font(.caption2)
-                                        .opacity(isCustomSelected ? 0.9 : 0.6)
-                                }
-                                .foregroundColor(isCustomSelected ? .white : .primary)
-                                Spacer()
-                            }
-                            .padding(.vertical, 7)
-                            .padding(.horizontal, 10)
-                            .background(isCustomSelected ? Color.accentColor : Color.clear)
-                            .cornerRadius(6)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                viewModel.selectCustomStructureByUser()
-                            }
-                            
-                            Divider()
-                                .padding(.vertical, 4)
-                        }
-                        
-                        ForEach(filteredTemplates) { template in
-                            let isClientLinked = viewModel.useCustomClientStructureIfAvailable && 
-                                                 (viewModel.selectedClient?.structureMode == .templateSync && 
-                                                 (viewModel.selectedClient?.syncedTemplateName ?? "Montage Vidéo").localizedCaseInsensitiveCompare(template.name) == .orderedSame)
-                            let isSelected = (viewModel.selectedTemplateID == template.id && (!viewModel.isUsingCustomClientStructure || viewModel.isManualTemplateOverride))
-                            
-                            HStack(spacing: 8) {
-                                Image(systemName: "folder.fill")
-                                    .foregroundColor(isSelected ? .white : .accentColor)
-                                Text(template.name)
-                                    .font(.system(.body, weight: isSelected ? .semibold : .regular))
-                                    .foregroundColor(isSelected ? .white : .primary)
-                                Spacer()
-                                if isClientLinked {
-                                    Image(systemName: "link")
-                                        .font(.caption2)
-                                        .foregroundColor(isSelected ? .white.opacity(0.9) : .accentColor)
-                                        .help("Template associé aux fichiers personnalisés de ce client")
-                                }
-                            }
-                            .padding(.vertical, 7)
-                            .padding(.horizontal, 10)
-                            .background(isSelected ? Color.accentColor : Color.clear)
-                            .cornerRadius(6)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                viewModel.selectTemplateByUser(template)
-                            }
-                        }
-                    }
-                    .padding(8)
-                }
-                .background(Color(nsColor: .controlBackgroundColor))
+      }
+      Divider()
+      footer
+    }.foregroundStyle(Studio.ink).background(Studio.paper).font(Studio.font(14))
+      .onChange(of: searching) { open in if !open && newProject == nil { projectFocus = true } }
+      .sheet(item: $newProject, onDismiss: { projectFocus = true }) { seed in
+        CatalogForm(
+          catalog: catalog, kind: .projects, name: seed.name, client: draft.remoteClient,
+          done: { id in
+            if let p = catalog.item(.projects, id) {
+              draft.selectProject(p, catalog: catalog, vm: vm)
             }
-            .navigationSplitViewColumnWidth(min: 250, ideal: 300, max: 400)
-        } detail: {
-            // Colonne de droite : Paramètres Dynamiques
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Nouveau Projet")
-                        .font(.headline)
-                    Spacer()
-                    Button {
-                        isShowingParametersConfig = true
-                    } label: {
-                        Label("Configurer", systemImage: "gearshape")
-                    }
-                    .controlSize(.small)
-                }
-                
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        ForEach(viewModel.parameters) { param in
-                            if param.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "client" {
-                                ClientInputRow(
-                                    viewModel: viewModel,
-                                    param: param,
-                                    onNavigateToClients: onNavigateToClients,
-                                    onEditClientStructure: { client in
-                                        clientForStructureSheet = client
-                                    }
-                                )
-                            } else {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(param.name)
-                                            .font(.headline)
-                                        if param.isRequired {
-                                            Text("*").foregroundColor(.red)
-                                        }
-                                    }
-                                    
-                                    if param.type == .date {
-                                        DatePicker("", selection: Binding(
-                                            get: { viewModel.dynamicDates[param.id] ?? Date() },
-                                            set: { newDate in
-                                                viewModel.dynamicDates[param.id] = newDate
-                                                viewModel.updateDate(for: param.id, date: newDate, format: param.defaultValue)
-                                            }
-                                        ), displayedComponents: .date)
-                                        .labelsHidden()
-                                    } else {
-                                        TextField("", text: Binding(
-                                            get: { viewModel.config.dynamicValues[param.id] ?? "" },
-                                            set: { viewModel.config.dynamicValues[param.id] = $0 }
-                                        ))
-                                        .textFieldStyle(.roundedBorder)
-                                    }
-                                }
-                            }
-                        }
-                        
-                        // Preview
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Aperçu du dossier généré :")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            
-                            Text(viewModel.config.finalProjectName(using: viewModel.parameters))
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.accentColor)
-                                .padding(8)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color(nsColor: .windowBackgroundColor))
-                                .cornerRadius(6)
-                        }
-                        .padding(.top, 8)
-                        
-                        Divider().padding(.vertical, 8)
-                        
-                        // Destination
-                        PathRowView(
-                            title: "Dossier de Destination",
-                            pathURL: viewModel.config.destinationURL,
-                            action: { viewModel.selectDestination() }
-                        )
-                        
-                    }
-                    .padding(6)
-                }
-                
-                Spacer()
-                
-                if let error = viewModel.errorMessage {
-                    Text(error).foregroundColor(.red).font(.caption)
-                }
-                
-                VStack(alignment: .leading, spacing: 6) {
-                    Toggle("Ouvrir dans le Finder après création", isOn: $viewModel.openInFinderAfterCreation)
-                        .toggleStyle(.checkbox)
-                    
-                    Toggle("Fermer l'application après création", isOn: $viewModel.quitAfterCreation)
-                        .toggleStyle(.checkbox)
-                }
-                .padding(.vertical, 4)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                
-                Button(action: { viewModel.generate() }) {
-                    Text(viewModel.isGenerating ? "Génération..." : "Créer le projet")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(viewModel.isGenerating)
-                .keyboardShortcut(.defaultAction)
-            }
-            .padding(24)
-            .frame(minWidth: 400, maxWidth: .infinity)
-        }
-        .navigationSplitViewStyle(.balanced)
-        .sheet(isPresented: $isShowingParametersConfig) {
-            ConfigurationZoneView(viewModel: viewModel)
-        }
-        .sheet(item: $clientForStructureSheet) { client in
-            VStack(spacing: 0) {
-                ClientStructureEditorView(client: client) {
-                    viewModel.loadClients()
-                }
-                Divider()
-                HStack {
-                    Spacer()
-                    Button("Fermer") {
-                        clientForStructureSheet = nil
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .padding()
-                }
-            }
-            .frame(minWidth: 650, minHeight: 500)
-        }
-        .onAppear {
-            viewModel.loadTemplates()
-            viewModel.loadClients()
-            viewModel.ensureTemplateSelection()
-        }
+          })
+      }
+  }
+  private enum ModelChoice: Hashable {
+    case profile
+    case model(UUID)
+  }
+  private var currentModel: ModelChoice? {
+    if let c = vm.selectedClient, c.structureMode != .standard, !vm.isManualTemplateOverride {
+      return .profile
     }
+    return vm.selectedTemplate.map { .model($0.id) }
+  }
+  private var modelRows: [ChoiceRow<ModelChoice>] {
+    var rows = vm.templates.map { ChoiceRow(value: ModelChoice.model($0.id), title: $0.name) }
+    if let client = vm.selectedClient, client.structureMode != .standard {
+      rows.insert(
+        ChoiceRow(
+          value: .profile, title: "Configuration de " + client.name,
+          detail: client.structureMode.rawValue), at: 0)
+    }
+    return rows
+  }
+  private enum ClientChoice: Hashable {
+    case catalog(UUID)
+    case local(UUID)
+  }
+  private var clientChoice: some View {
+    let remote = catalog.items(.clients)
+    let local = vm.clients.filter { !catalog.cache.profiles.values.contains($0.id) }
+    let rows =
+      remote.map { ChoiceRow(value: ClientChoice.catalog($0.id), title: $0.name) }
+      + local.map { ChoiceRow(value: ClientChoice.local($0.id), title: $0.name, note: "Local") }
+    let name = vm.clientParameter.flatMap { vm.config.dynamicValues[$0.id] } ?? ""
+    return SearchChoice(
+      title: name.isEmpty ? "Choisir un client" : name, icon: "person.2",
+      prompt: "Rechercher un client", rows: rows,
+      selected: draft.remoteClient.map(ClientChoice.catalog)
+        ?? draft.localClient.map(ClientChoice.local), onOpen: { await catalog.refresh() },
+      extraTitle: {
+        $0.isEmpty
+          ? (name.isEmpty ? nil : "Effacer le client") : "Utiliser « " + $0 + " » pour ce montage"
+      },
+      extraAction: { value in
+        draft.localClient = nil
+        draft.remoteClient = nil
+        vm.updateClientInput(to: value)
+      }
+    ) { choice in
+      switch choice {
+      case .catalog(let id):
+        if let item = catalog.item(.clients, id) {
+          draft.selectRemote(item, catalog: catalog, vm: vm)
+        }
+      case .local(let id):
+        if let item = local.first(where: { $0.id == id }) { draft.selectLocal(item, vm: vm) }
+      }
+    }
+  }
+  private var inputs: some View {
+    VStack(alignment: .leading, spacing: 17) {
+      VStack(alignment: .leading, spacing: 6) {
+        FieldLabel("Projet du catalogue")
+        ChoiceButton(title: project?.name ?? "Rechercher un projet", icon: "rectangle.stack") {
+          searching = true
+        }
+        .focused($projectFocus).popover(isPresented: $searching) {
+          CatalogSearch(
+            catalog: catalog, kind: .projects, selected: project?.id,
+            select: {
+              draft.selectProject($0, catalog: catalog, vm: vm)
+              searching = false
+            },
+            create: {
+              searching = false
+              newProject = FormSeed(name: $0)
+            })
+          if project != nil {
+            Button("Détacher la fiche pour un montage local") {
+              draft.project = nil
+              draft.folderTitle = nil
+              searching = false
+            }
+            .buttonStyle(StudioButton(primary: false)).padding(.bottom, 12)
+          }
+        }
+        if let pending = project.flatMap({ catalog.state($0.id) }) {
+          Text(pending).font(Studio.font(12)).foregroundStyle(.secondary)
+        }
+      }
+      VStack(alignment: .leading, spacing: 6) {
+        FieldLabel("Client")
+        if let p = project, p.client_id != nil {
+          Label(
+            catalog.item(.clients, p.client_id)?.name ?? "Client indisponible",
+            systemImage: "person.2"
+          )
+          .lineLimit(2).font(Studio.font(16, .medium)).padding(.vertical, 2)
+        } else {
+          clientChoice
+        }
+      }
+      if project == nil,
+        let p = vm.parameters.first(where: { $0.isSystem && $0.id != vm.clientParameter?.id })
+      {
+        VStack(alignment: .leading, spacing: 5) {
+          FieldLabel("Nom du montage local")
+          input(p)
+        }
+      }
+      Divider()
+      VStack(alignment: .leading, spacing: 6) {
+        FieldLabel("Modèle pour ce montage")
+        SearchChoice(
+          title: modelTitle, icon: custom ? "folder.badge.gearshape" : "folder",
+          prompt: "Rechercher un modèle", rows: modelRows, selected: currentModel
+        ) { choice in
+          switch choice {
+          case .profile: vm.resetToClientTemplate()
+          case .model(let id):
+            if let model = vm.templates.first(where: { $0.id == id }) {
+              vm.selectTemplateByUser(model)
+              if vm.selectedClient?.structureMode == .templateSync {
+                vm.useCustomClientStructureIfAvailable = false
+                vm.isManualTemplateOverride = true
+              }
+            }
+          }
+        }
+        if vm.isManualTemplateOverride {
+          Text("Remplacement pour ce montage").font(Studio.font(12)).foregroundStyle(Studio.link)
+        } else if let c = vm.selectedClient, c.structureMode == .templateSync {
+          Text("\(c.customFiles.count) fichier(s) de \(c.name)").font(Studio.font(12))
+            .foregroundStyle(.secondary)
+        }
+      }
+      VStack(alignment: .leading, spacing: 6) {
+        FieldLabel("Destination")
+        Button {
+          vm.selectDestination()
+        } label: {
+          HStack(alignment: .center) {
+            Image(systemName: "externaldrive")
+            destinationLabel.frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "ellipsis").accessibilityHidden(true)
+          }.studioControl()
+        }.buttonStyle(.plain)
+          .accessibilityLabel("Destination")
+          .accessibilityValue(vm.config.destinationURL?.path ?? "Choisir un dossier")
+          .help(vm.config.destinationURL?.path ?? "Choisir la destination")
+      }
+      ForEach(vm.parameters.filter { !$0.isSystem && $0.isRequired }) { p in
+        VStack(alignment: .leading) {
+          FieldLabel(p.name)
+          input(p)
+        }
+      }
+      DisclosureGroup("Nommage du dossier", isExpanded: $naming) {
+        VStack(alignment: .leading, spacing: 8) {
+          if let p = vm.parameters.first(where: { $0.isSystem && $0.id != vm.clientParameter?.id }),
+            let project
+          {
+            FieldLabel("Nom du montage")
+            TextField(
+              project.name,
+              text: Binding(
+                get: { vm.config.dynamicValues[p.id] ?? project.name },
+                set: {
+                  draft.folderTitle = $0
+                  vm.config.dynamicValues[p.id] = $0
+                })
+            ).textFieldStyle(StudioInput())
+          }
+          ValueChoice(
+            prompt: "Rechercher un séparateur", icon: "textformat", selection: $vm.config.separator,
+            values: Array(Set(["_", "-", " - ", " _ ", vm.config.separator])).sorted()
+          ) { "A" + $0 + "B" }
+          ForEach(vm.parameters.filter { !$0.isSystem && !$0.isRequired }) { p in
+            FieldLabel(p.name)
+            input(p)
+          }
+        }.padding(.top, 6)
+      }.font(Studio.font(13))
+    }
+  }
+  @ViewBuilder private func input(_ p: ProjectParameter) -> some View {
+    if p.type == .date {
+      DatePicker(
+        p.name,
+        selection: Binding(
+          get: { vm.dynamicDates[p.id] ?? Date() },
+          set: {
+            vm.dynamicDates[p.id] = $0
+            vm.updateDate(for: p.id, date: $0, format: p.defaultValue)
+          }), displayedComponents: .date
+      ).labelsHidden().frame(minHeight: Studio.controlHeight)
+    } else {
+      TextField(
+        p.name,
+        text: Binding(
+          get: { vm.config.dynamicValues[p.id] ?? "" }, set: { vm.config.dynamicValues[p.id] = $0 })
+      ).textFieldStyle(StudioInput())
+    }
+  }
+  @ViewBuilder private var destinationLabel: some View {
+    if let url = vm.config.destinationURL {
+      let parts = url.pathComponents.dropFirst()
+      ViewThatFits(in: .horizontal) {
+        Text(verbatim: url.path).fixedSize(horizontal: true, vertical: false)
+        if parts.count > 4 {
+          let start = parts.prefix(2).joined(separator: "/")
+          let end = parts.suffix(2).joined(separator: "/")
+          Text(verbatim: "/" + start + "/…/" + end).fixedSize(horizontal: true, vertical: false)
+        }
+        if parts.count > 3 {
+          Text(verbatim: "/" + parts.prefix(2).joined(separator: "/") + "/…/" + url.lastPathComponent)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        Text(verbatim: parts.count > 1 ? "/…/" + url.lastPathComponent : url.path)
+          .truncationMode(.middle)
+      }.lineLimit(1)
+    } else {
+      Text("Choisir un dossier").lineLimit(1)
+    }
+  }
+  private var preview: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Label("Aperçu du dossier", systemImage: "sidebar.leading").font(Studio.font(16, .semibold))
+        .padding(14)
+      Divider()
+      HStack(alignment: .top, spacing: 8) {
+        Image(systemName: "folder.fill").foregroundStyle(Studio.link)
+        Text(folderName).font(Studio.font(15, .semibold)).fixedSize(
+          horizontal: false, vertical: true)
+      }.padding(14)
+      switch plan.flatMap({ plan in
+        Result { try plan.entries(config: vm.config, parameters: vm.parameters) }
+      }) {
+      case .success(let entries):
+        if entries.isEmpty {
+          Text("Dossier vide").foregroundStyle(.secondary).padding(.horizontal, 14)
+        }
+        ForEach(entries) { entry in
+          let parts = entry.path.split(separator: "/")
+          HStack(spacing: 7) {
+            Image(systemName: entry.directory ? "folder" : "doc").foregroundStyle(.secondary).frame(
+              width: 15)
+            Text(String(parts.last ?? "")).lineLimit(1).truncationMode(.middle)
+            if entry.custom {
+              Image(systemName: "person.crop.circle").foregroundStyle(Studio.link).help(
+                "Fichier fourni par le client")
+            }
+          }.font(Studio.font(13)).padding(.leading, 18 + CGFloat(min(parts.count - 1, 6)) * 13)
+            .padding(.trailing, 10)
+            .frame(minHeight: 22, alignment: .leading).help(entry.path)
+        }
+      case .failure(let error):
+        Text(error.localizedDescription).font(Studio.font(13)).foregroundStyle(.red).padding(
+          .horizontal, 14)
+      }
+      Color.clear.frame(height: 13)
+    }.frame(maxWidth: .infinity, alignment: .leading).background(
+      Studio.panel, in: RoundedRectangle(cornerRadius: 9)
+    )
+    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Studio.line))
+  }
+  private var footer: some View {
+    VStack(alignment: .leading, spacing: 7) {
+      if let error = vm.errorMessage {
+        Label(error, systemImage: "exclamationmark.triangle").font(Studio.font(13)).foregroundStyle(
+          .red)
+      }
+      if let result = vm.lastResult {
+        HStack {
+          Label("Dossier généré", systemImage: "checkmark.circle")
+          Text(result.path).lineLimit(1).truncationMode(.middle).help(result.path)
+          Spacer()
+        }.font(Studio.font(13))
+      }
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 2) {
+          FieldLabel("Chemin final")
+          Text(
+            vm.config.destinationURL?.appendingPathComponent(folderName).path
+              ?? "Choisissez une destination"
+          )
+          .font(Studio.font(13)).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+        }
+        Spacer()
+        if let result = vm.lastResult {
+          Button {
+            FileManagerService.shared.openInFinder(url: result)
+          } label: {
+            Label("Ouvrir dans le Finder", systemImage: "folder")
+          }.buttonStyle(StudioButton(primary: false)).fixedSize()
+        }
+        Button {
+          draft.commit(vm: vm, catalog: catalog)
+        } label: {
+          Label(
+            vm.isGenerating ? "Génération…" : "Générer le dossier", systemImage: "folder.badge.plus"
+          )
+        }
+        .buttonStyle(StudioButton(primary: true)).disabled(vm.isGenerating).keyboardShortcut(
+          .return, modifiers: .command)
+      }
+    }.padding(.horizontal, 24).padding(.vertical, 13).background(Studio.paper)
+  }
 }

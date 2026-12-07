@@ -1,98 +1,44 @@
-#!/bin/bash
-set -e
-
-VERSION=$1
-
-if [ -z "$VERSION" ]; then
-    echo "Usage: ./release.sh <version> (e.g., ./release.sh 1.0.0)"
-    exit 1
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+version=${1:-}
+if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+    echo "Usage : ./release.sh 1.3.0" >&2
+    exit 2
 fi
-
-APP_NAME="CreateVideo"
-BUILD_DIR=".build/release"
-APP_BUNDLE="${APP_NAME}.app"
-CONTENTS="${APP_BUNDLE}/Contents"
-MAC_OS="${CONTENTS}/MacOS"
-RESOURCES="${CONTENTS}/Resources"
-DMG_STAGING="dmg_staging"
-DMG_NAME="${APP_NAME}-v${VERSION}.dmg"
-
-COMPATIBLE_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"
-if [ -d "${COMPATIBLE_SDK}" ]; then
-    export SDKROOT="${COMPATIBLE_SDK}"
-    echo "🧰 SDK de compilation : macOS 26.5 (compatible macOS 27)"
+if [[ -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk ]]; then
+    export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+    export SDKROOT="$DEVELOPER_DIR/SDKs/MacOSX26.5.sdk"
 fi
-
-export CLANG_MODULE_CACHE_PATH="$(pwd)/.build/clang-module-cache"
-export SWIFTPM_MODULECACHE_OVERRIDE="$(pwd)/.build/swift-module-cache"
-mkdir -p "${CLANG_MODULE_CACHE_PATH}" "${SWIFTPM_MODULECACHE_OVERRIDE}"
-
-echo "⏳ Compilation du projet en mode Release..."
-swift build -c release
-
-echo "📦 Création du bundle macOS (.app)..."
-rm -rf "$APP_BUNDLE"
-mkdir -p "$MAC_OS"
-mkdir -p "$RESOURCES"
-
-cp "${BUILD_DIR}/App" "$MAC_OS/${APP_NAME}"
-
-if command -v vtool >/dev/null 2>&1; then
-    PATCHED_EXECUTABLE="${MAC_OS}/${APP_NAME}.patched"
-    xcrun vtool \
-        -set-build-version macos 13.0 26.5 \
-        -replace \
-        -output "${PATCHED_EXECUTABLE}" \
-        "${MAC_OS}/${APP_NAME}"
-    mv "${PATCHED_EXECUTABLE}" "${MAC_OS}/${APP_NAME}"
-    chmod +x "${MAC_OS}/${APP_NAME}"
-    echo "🎨 Apparence native moderne activée"
+mkdir -p .build/production
+export CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-module-cache"
+export SWIFTPM_MODULECACHE_OVERRIDE="$PWD/.build/swift-module-cache"
+swift build -c release --scratch-path .build/production --disable-sandbox -j 6
+bin=$(swift build -c release --scratch-path .build/production --show-bin-path)
+stage=$(mktemp -d "$PWD/.build/production/package.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+contents="$stage/image/CreateVideo.app/Contents"
+mkdir -p "$contents/MacOS" "$contents/Resources"
+cp "$bin/App" "$contents/MacOS/CreateVideo"
+cp -R "$bin/CreateVideo_App.bundle" "$contents/Resources/"
+cp AppIcon.icns Resources/Outfit.ttf Resources/Outfit-OFL.txt "$contents/Resources/"
+python3 - "$contents/Info.plist" "$version" <<'PY'
+import plistlib,sys
+with open(sys.argv[1],"wb") as target:
+    plistlib.dump(dict(CFBundleName="CreateVideo",CFBundleDisplayName="CreateVideo",CFBundleExecutable="CreateVideo",
+        CFBundleIdentifier="com.projectbuilder.app",CFBundleIconFile="AppIcon.icns",CFBundleVersion=sys.argv[2],
+        CFBundleShortVersionString=sys.argv[2],CFBundlePackageType="APPL",LSMinimumSystemVersion="13.0",
+        NSHighResolutionCapable=True,CFBundleDevelopmentRegion="fr"),target)
+PY
+if [[ "${SDKROOT:-}" == */MacOSX26.5.sdk ]]; then
+    "$DEVELOPER_DIR/usr/bin/vtool" -set-build-version macos 13.0 26.5 -replace -output "$stage/executable" "$contents/MacOS/CreateVideo"
+    mv "$stage/executable" "$contents/MacOS/CreateVideo"
+    chmod +x "$contents/MacOS/CreateVideo"
 fi
-
-if [ -f "AppIcon.icns" ]; then
-    cp "AppIcon.icns" "$RESOURCES/AppIcon.icns"
-fi
-
-cat > "$CONTENTS/Info.plist" <<PLIST_EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleIconFile</key>
-    <string>AppIcon.icns</string>
-    <key>CFBundleExecutable</key>
-    <string>${APP_NAME}</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.projectbuilder.app</string>
-    <key>CFBundleName</key>
-    <string>${APP_NAME}</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>CFBundleShortVersionString</key>
-    <string>${VERSION}</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>13.0</string>
-    <key>NSHighResolutionCapable</key>
-    <true/>
-</dict>
-</plist>
-PLIST_EOF
-
-echo "✍️ Signature ad-hoc de l'application..."
-codesign --force --deep --sign - "$APP_BUNDLE"
-
-echo "💿 Création de l'image disque (DMG)..."
-rm -rf "$DMG_STAGING"
-mkdir -p "$DMG_STAGING"
-
-cp -R "$APP_BUNDLE" "$DMG_STAGING/"
-ln -s /Applications "$DMG_STAGING/Applications"
-
-rm -f "$DMG_NAME"
-hdiutil create -volname "${APP_NAME} ${VERSION}" -srcfolder "$DMG_STAGING" -ov -format UDZO "$DMG_NAME"
-
-echo "🧹 Nettoyage..."
-rm -rf "$DMG_STAGING"
-rm -rf "$APP_BUNDLE"
-
-echo "✅ Succès ! Le fichier $DMG_NAME a été généré."
+codesign --force --deep --sign "${DEVELOPER_ID_APPLICATION:--}" "$stage/image/CreateVideo.app"
+codesign --verify --deep --strict "$stage/image/CreateVideo.app"
+ln -s /Applications "$stage/image/Applications"
+hdiutil create -quiet -volname "CreateVideo $version" -srcfolder "$stage/image" -format UDZO "$stage/CreateVideo.dmg"
+hdiutil verify -quiet "$stage/CreateVideo.dmg"
+mv "$stage/CreateVideo.dmg" "CreateVideo-v$version.dmg"
+echo "$PWD/CreateVideo-v$version.dmg"

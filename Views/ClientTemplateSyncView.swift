@@ -51,18 +51,14 @@ public struct ClientTemplateSyncView: View {
                     
                     Spacer()
                     
-                    Picker("Template associé :", selection: Binding(
+                    ValueChoice(prompt: "Rechercher un modèle", icon: "folder", selection: Binding(
                         get: { effectiveTemplateName },
                         set: { newName in
                             client.syncedTemplateName = newName
                             ClientService.shared.updateClient(client)
                             onClientUpdated()
                         }
-                    )) {
-                        ForEach(allTemplates) { tpl in
-                            Text(tpl.name).tag(tpl.name)
-                        }
-                    }
+                    ), values: allTemplates.map(\.name)) { $0 }
                     .frame(width: 250)
                 }
                 
@@ -123,8 +119,7 @@ public struct ClientTemplateSyncView: View {
                     Button(action: startFileImport) {
                         Label("Importer des fichiers personnalisés...", systemImage: "square.and.arrow.down")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(StudioButton(primary: true))
                     
                     Spacer()
                 }
@@ -140,7 +135,7 @@ public struct ClientTemplateSyncView: View {
                             Button(action: startFileImport) {
                                 Label("Ajouter des fichiers...", systemImage: "plus")
                             }
-                            .controlSize(.small)
+                            .buttonStyle(StudioButton(primary: false))
                         }
                         .padding(.horizontal, 4)
                         .padding(.top, 8)
@@ -193,15 +188,16 @@ public struct ClientTemplateSyncView: View {
                                 Button("Changer d'emplacement") {
                                     reassignFile(customFile)
                                 }
-                                .controlSize(.small)
+                                .buttonStyle(StudioButton(primary: false))
                                 
                                 Button {
                                     revealStoredFile(customFile)
                                 } label: {
                                     Image(systemName: "folder")
                                 }
-                                .buttonStyle(.plain)
-                                .help("Révéler dans le Finder")
+                                .buttonStyle(StudioButton(primary: false))
+                                .accessibilityLabel("Afficher la source dans le Finder")
+                                .help("Afficher la source dans le Finder")
                                 
                                 Button(role: .destructive) {
                                     fileToDelete = customFile
@@ -210,7 +206,7 @@ public struct ClientTemplateSyncView: View {
                                     Image(systemName: "trash")
                                         .foregroundColor(.red)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(StudioButton(primary: false))
                                 .help("Supprimer ce fichier personnalisé")
                             }
                             .padding(12)

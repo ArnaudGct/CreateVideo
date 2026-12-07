@@ -25,6 +25,7 @@ public struct ClientCustomFile: Identifiable, Codable, Equatable, Hashable {
     public var originalFileName: String
     public var relativeFolderPath: String    // Ex: "Projet - After Effects" ou "" pour la racine
     public var targetFileName: String         // Ex: "[template].aep" ou "Logo.png"
+    public var sourcePath: String? = nil
     public var storedFileName: String         // Nom du fichier sur disque dans .clients_data/files/<clientID>/
     public var addedAt: Date
     
@@ -59,6 +60,7 @@ public struct Client: Identifiable, Codable, Equatable, Hashable {
     public var name: String
     public var notes: String
     public var structureMode: ClientStructureMode
+    public var sourceFolder: String? = nil
     public var syncedTemplateName: String?
     public var customFiles: [ClientCustomFile]
     public var createdAt: Date
@@ -92,7 +94,7 @@ public struct Client: Identifiable, Codable, Equatable, Hashable {
     
     // Décodage avec rétrocompatibilité
     enum CodingKeys: String, CodingKey {
-        case id, name, notes, structureMode, useCustomStructure, syncedTemplateName, customFiles, createdAt, updatedAt
+        case id, name, notes, structureMode, useCustomStructure, sourceFolder, syncedTemplateName, customFiles, createdAt, updatedAt
     }
     
     public init(from decoder: Decoder) throws {
@@ -109,6 +111,7 @@ public struct Client: Identifiable, Codable, Equatable, Hashable {
             self.structureMode = .standard
         }
         
+        self.sourceFolder = try container.decodeIfPresent(String.self, forKey: .sourceFolder)
         self.syncedTemplateName = try container.decodeIfPresent(String.self, forKey: .syncedTemplateName)
         self.customFiles = try container.decodeIfPresent([ClientCustomFile].self, forKey: .customFiles) ?? []
         self.createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
@@ -122,6 +125,7 @@ public struct Client: Identifiable, Codable, Equatable, Hashable {
         try container.encode(notes, forKey: .notes)
         try container.encode(structureMode, forKey: .structureMode)
         try container.encode(useCustomStructure, forKey: .useCustomStructure)
+        try container.encodeIfPresent(sourceFolder, forKey: .sourceFolder)
         try container.encode(syncedTemplateName, forKey: .syncedTemplateName)
         try container.encode(customFiles, forKey: .customFiles)
         try container.encode(createdAt, forKey: .createdAt)

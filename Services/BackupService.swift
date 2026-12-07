@@ -235,6 +235,10 @@ public class BackupService {
             throw BackupError.invalidBackupArchive
         }
         
+        let staging = tempExtract.appendingPathComponent("templates_data")
+        try Workspace.migrateLegacyLibrary(staging)
+        try ClientSources(library: staging).migrate()
+
         // 3. Restaurer les préférences et paramètres
         let preferences = PreferencesService.shared
         preferences.customParameters = manifest.parameters
