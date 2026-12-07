@@ -17,6 +17,8 @@
       print("OK · Rapprochement explicite des homonymes")
       try suite.testLegacyDataAndReversibleBackup()
       print("OK · Ancien JSON et copie de retour arrière")
+      try await suite.testEditedClientTreeMatchesGeneratedFiles()
+      print("OK · Arborescence client, multi-import, retrait, remplacement et modèle intact")
       try await suite.testFailureAndCollisionLeaveDestinationIntact()
       print("OK · Source requise absente et collision sans modification du dossier")
     }

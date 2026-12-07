@@ -82,41 +82,38 @@ public class CreateVideoViewModel: ObservableObject {
         config.dynamicValues[id] = formatter.string(from: date)
     }
     
+    @Published private(set) var preferredModelName: String?
+    private var defaultModelFile: URL {
+        Workspace.library.appendingPathComponent(".clients_data/default-model.json")
+    }
+
+    var defaultTemplate: Template? {
+        templates.first { $0.name == preferredModelName }
+            ?? templates.first { $0.name.localizedCaseInsensitiveCompare("Montage Vidéo") == .orderedSame }
+            ?? templates.first { $0.name.localizedCaseInsensitiveContains("montage") }
+            ?? templates.first
+    }
+
+    func setDefaultModel(_ template: Template?) throws {
+        try FileManager.default.createDirectory(at: defaultModelFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(template?.name).write(to: defaultModelFile, options: .atomic)
+        preferredModelName = template?.name
+        if !isManualTemplateOverride { resetToClientTemplate() }
+        AutoBackupManager.shared.scheduleAutoBackup()
+    }
+
     public func loadTemplates() {
-        let previous = selectedTemplate?.name
+        let manualName = isManualTemplateOverride ? selectedTemplate?.name : nil
+        preferredModelName = (try? Data(contentsOf: defaultModelFile)).flatMap { try? JSONDecoder().decode(String.self, from: $0) }
         templates = fileSystem.getTemplates().sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        selectedTemplateID = templates.first { $0.name == previous }?.id
-        ensureTemplateSelection()
+        if let match = templates.first(where: { $0.name == manualName }) { selectedTemplateID = match.id }
+        else { resetToClientTemplate() }
     }
-    
+
     public func ensureTemplateSelection() {
-        guard !templates.isEmpty else {
-            selectedTemplateID = nil
-            return
-        }
-        
-        // 1. Si la sélection actuelle est valide, on la garde
-        if let currentID = selectedTemplateID, templates.contains(where: { $0.id == currentID }) {
-            return
-        }
-        
-        // 2. Chercher le dernier template mémorisé par son nom
-        if let lastTplName = preferences.lastTemplateName,
-           let match = templates.first(where: { $0.name == lastTplName }) {
-            selectedTemplateID = match.id
-            return
-        }
-        
-        // 3. Chercher "Montage Vidéo" par défaut
-        if let defaultMatch = templates.first(where: { $0.name.lowercased().contains("montage") }) {
-            selectedTemplateID = defaultMatch.id
-            return
-        }
-        
-        // 4. Fallback sur le premier template disponible
-        selectedTemplateID = templates.first?.id
+        if selectedTemplate == nil { resetToClientTemplate() }
     }
-    
+
     public var selectedTemplate: Template? {
         templates.first { $0.id == selectedTemplateID }
     }
@@ -141,7 +138,7 @@ public class CreateVideoViewModel: ObservableObject {
     public func loadClients() {
         clients = clientService.getClients()
         if let old = selectedClient, let local = clients.first(where:{ $0.id == old.id }) {
-            if old.structureMode != local.structureMode || old.syncedTemplateName != local.syncedTemplateName {
+            if (old.baseModel != local.baseModel || old.hasClientLayout != local.hasClientLayout) && !isManualTemplateOverride {
                 selectedClient = nil
                 selectClient(local)
             } else {
@@ -158,72 +155,32 @@ public class CreateVideoViewModel: ObservableObject {
     
     public func syncSelectedClientWithInput() {
         guard let clientParam = clientParameter else { return }
-        let currentClientName = (config.dynamicValues[clientParam.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if currentClientName.isEmpty {
-            selectedClient = nil
-            isManualTemplateOverride = false
+        let name = (config.dynamicValues[clientParam.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let match = clients.first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) {
+            selectClient(match)
         } else {
-            let matchedClient = clients.first { $0.name.localizedCaseInsensitiveCompare(currentClientName) == .orderedSame }
-            selectedClient = matchedClient
-            
-            // Auto-aligner la sélection selon le client
-            if let client = matchedClient {
-                isManualTemplateOverride = false
-                switch client.structureMode {
-                case .templateSync:
-                    useCustomClientStructureIfAvailable = true
-                    let targetName = client.syncedTemplateName ?? "Montage Vidéo"
-                    if let match = templates.first(where: { $0.name.localizedCaseInsensitiveCompare(targetName) == .orderedSame }) {
-                        selectedTemplateID = match.id
-                    }
-                case .fullyCustom:
-                    useCustomClientStructureIfAvailable = true
-                case .standard:
-                    useCustomClientStructureIfAvailable = false
-                }
-            }
+            selectedClient = nil
+            resetToClientTemplate()
         }
     }
-    
+
     public func selectTemplateByUser(_ template: Template) {
         selectedTemplateID = template.id
-        if selectedClient?.structureMode == .standard || selectedClient == nil { preferences.lastTemplateName = template.name }
-        if let client = selectedClient {
-            if client.structureMode == .templateSync {
-                let clientTplName = client.syncedTemplateName ?? "Montage Vidéo"
-                if template.name.localizedCaseInsensitiveCompare(clientTplName) == .orderedSame {
-                    useCustomClientStructureIfAvailable = true
-                    isManualTemplateOverride = false
-                } else {
-                    useCustomClientStructureIfAvailable = false
-                    isManualTemplateOverride = true
-                }
-            } else if client.structureMode == .fullyCustom {
-                useCustomClientStructureIfAvailable = false
-                isManualTemplateOverride = true
-            }
-        }
+        useCustomClientStructureIfAvailable = false
+        isManualTemplateOverride = selectedClient?.hasClientLayout == true || template.id != defaultTemplate?.id
     }
-    
-    public func selectCustomStructureByUser() {
-        useCustomClientStructureIfAvailable = true
-        isManualTemplateOverride = false
-    }
-    
+
+    public func selectCustomStructureByUser() { resetToClientTemplate() }
+
     public func resetToClientTemplate() {
-        guard let client = selectedClient else { return }
         isManualTemplateOverride = false
-        if client.structureMode == .templateSync {
-            let clientTplName = client.syncedTemplateName ?? "Montage Vidéo"
-            if let match = templates.first(where: { $0.name.localizedCaseInsensitiveCompare(clientTplName) == .orderedSame }) {
-                selectedTemplateID = match.id
-            }
-            useCustomClientStructureIfAvailable = true
-        } else if client.structureMode == .fullyCustom {
-            useCustomClientStructureIfAvailable = true
+        useCustomClientStructureIfAvailable = selectedClient?.hasClientLayout == true
+        switch selectedClient?.baseModel ?? .applicationDefault {
+        case .named(let name): selectedTemplateID = templates.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }?.id
+        case .applicationDefault, .originalStructure: selectedTemplateID = defaultTemplate?.id
         }
     }
-    
+
     public func updateClientInput(to name: String) {
         guard let clientParam = clientParameter else { return }
         config.dynamicValues[clientParam.id] = name
@@ -235,13 +192,7 @@ public class CreateVideoViewModel: ObservableObject {
         selectedClient = client
         if let p = clientParameter { config.dynamicValues[p.id] = client.name }
         guard changed else { return }
-        isManualTemplateOverride = false
-        useCustomClientStructureIfAvailable = client.structureMode != .standard
-        if client.structureMode == .standard {
-            if let preferred = templates.first(where: { $0.name == preferences.lastTemplateName }) ?? templates.first(where: { $0.name.localizedCaseInsensitiveContains("montage") }) {
-                selectedTemplateID = preferred.id
-            }
-        } else { resetToClientTemplate() }
+        resetToClientTemplate()
     }
     
     public func quickCreateClient(name: String) -> Client {
@@ -260,34 +211,35 @@ public class CreateVideoViewModel: ObservableObject {
     }
     
     public var isUsingCustomClientStructure: Bool {
-        guard let client = selectedClient, client.structureMode != .standard, useCustomClientStructureIfAvailable else {
-            return false
-        }
-        if client.structureMode == .fullyCustom {
-            return clientService.hasCustomStructure(for: client)
-        }
-        return true
+        selectedClient?.hasClientLayout == true && useCustomClientStructureIfAvailable && !isManualTemplateOverride
     }
-    
+
     @Published var lastResult: URL?
     var onGenerated: ((URL) -> Void)?
 
-    func folderPlan() throws -> FolderPlan {
-        if let client = selectedClient, useCustomClientStructureIfAvailable, !isManualTemplateOverride {
-            switch client.structureMode {
-            case .fullyCustom:
-                guard clientService.hasCustomStructure(for: client) else { throw CreationError("La structure de ce client est vide ou introuvable.") }
-                return FolderPlan(template: clientService.asTemplate(for: client), injections: [])
-            case .templateSync:
-                let name = client.syncedTemplateName ?? "Montage Vidéo"
-                guard let tpl = templates.first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) else {
-                    throw CreationError("Modèle associé introuvable : " + name)
-                }
-                let files: [Injection] = client.customFiles.map { (clientService.getStoredFileURL(for: client, customFile: $0), $0.relativeFolderPath, $0.targetFileName) }
-                try TemplateEngineService.validate(files)
-                return FolderPlan(template: tpl, injections: files)
-            case .standard: break
+    func plan(for client: Client) throws -> FolderPlan {
+        let template: Template
+        switch client.baseModel {
+        case .originalStructure:
+            template = clientService.asTemplate(for: client)
+        case .named(let name):
+            guard let match = templates.first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) else {
+                throw CreationError("Modèle associé introuvable : " + name)
             }
+            template = match
+        case .applicationDefault:
+            guard let match = defaultTemplate else { throw CreationError("Choisissez un modèle dans Modèles.") }
+            template = match
+        }
+        let files: [Injection] = client.layoutFiles.map { (clientService.getStoredFileURL(for: client, customFile: $0), $0.relativeFolderPath, $0.targetFileName) }
+        return FolderPlan(template: template, injections: files, folders: client.layout.folders, removed: client.layout.removed)
+    }
+
+    func folderPlan() throws -> FolderPlan {
+        if let client = selectedClient, isUsingCustomClientStructure {
+            let plan = try plan(for: client)
+            try TemplateEngineService.validate(plan.injections)
+            return plan
         }
         guard let tpl = selectedTemplate else { throw CreationError("Sélectionnez un modèle.") }
         return FolderPlan(template: tpl, injections: [])
@@ -307,7 +259,7 @@ public class CreateVideoViewModel: ObservableObject {
             Task {
                 defer { isGenerating = false }
                 do {
-                    let result = try await engine.generateProject(from: plan.template, config: configuration, parameters: fields, customFilesToInject: plan.injections)
+                    let result = try await engine.generateProject(from: plan.template, config: configuration, parameters: fields, customFilesToInject: plan.injections, folders: plan.folders, removed: plan.removed)
                     lastResult = result
                     callback?(result)
                     if openInFinderAfterCreation { fileSystem.openInFinder(url: result) }

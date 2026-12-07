@@ -131,7 +131,7 @@ extension Preparation {
       vm.syncSelectedClientWithInput()
     }
     if let name = saved.model, let model = vm.templates.first(where: { $0.name == name }),
-      saved.manual || vm.selectedClient?.structureMode == .standard || vm.selectedClient == nil
+      saved.manual
     {
       vm.selectTemplateByUser(model)
       if saved.manual {

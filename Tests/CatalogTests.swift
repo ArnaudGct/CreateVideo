@@ -213,6 +213,38 @@ final class CatalogTests: ScenarioSuite {
     try checkEqual(profile.structureMode, .fullyCustom)
   }
 
+  func testEditedClientTreeMatchesGeneratedFiles() async throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? fm.removeItem(at: root) }
+    let base = root.appendingPathComponent("Modèle")
+    try fm.createDirectory(at: base.appendingPathComponent("Exports/Archives"), withIntermediateDirectories: true)
+    let original = base.appendingPathComponent("[template].txt")
+    try Data([0]).write(to: original)
+    let son = root.appendingPathComponent("Son")
+    try Data([1]).write(to: son)
+    let template = Template(name: "Modèle", sourceURL: base)
+    let plan = FolderPlan(template: template, injections: [(son, "Rushs/Audio", "A.wav"), (son, "Rushs/Audio", "B.wav"), (son, "", "[template].txt")],
+                          folders: ["Rushs/Audio", "Vide"], removed: ["Exports"])
+    let field = ProjectParameter(name: "Client")
+    let config = ProjectConfiguration(destinationURL: root, dynamicValues: [field.id: "Client test"])
+    let expected = ["Client test.txt", "Rushs", "Rushs/Audio", "Rushs/Audio/A.wav", "Rushs/Audio/B.wav", "Vide"]
+    try checkEqual(try plan.entries(config: config, parameters: [field]).map(\.path).sorted(), expected)
+    let result = try await TemplateEngineService().generateProject(from: template, config: config, parameters: [field],
+        customFilesToInject: plan.injections, folders: plan.folders, removed: plan.removed)
+    try checkEqual(try fm.subpathsOfDirectory(atPath: result.path).sorted(), expected)
+    try checkEqual(try Data(contentsOf: result.appendingPathComponent("Client test.txt")), Data([1]))
+    try checkEqual(try Data(contentsOf: original), Data([0]))
+    try check(fm.fileExists(atPath: base.appendingPathComponent("Exports/Archives").path))
+    var legacy = Client(name: "Standard", structureMode: .standard, syncedTemplateName: "Ancien inactif")
+    try checkEqual(legacy.baseModel, .applicationDefault)
+    legacy.layout.folders = ["Vide"]
+    legacy.layout.base = .named("Format vertical")
+    let restored = try JSONDecoder().decode(Client.self, from: JSONEncoder().encode(legacy))
+    try checkEqual(restored.baseModel, .named("Format vertical"))
+    try checkEqual(restored.layout.folders, ["Vide"])
+  }
+
   func testFailureAndCollisionLeaveDestinationIntact() async throws {
     let fm = FileManager.default
     let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)

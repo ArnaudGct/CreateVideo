@@ -52,7 +52,7 @@ public class TemplateEngineService {
     from template: Template, config: ProjectConfiguration, parameters: [ProjectParameter],
     customFilesToInject: [(
       sourceFileURL: URL, relativeFolderPath: String, targetFileName: String
-    )] = []
+    )] = [], folders: [String] = [], removed: [String] = []
   ) async throws -> URL {
     let finalName = config.finalProjectName(using: parameters)
     try Self.checkComponent(finalName)
@@ -77,6 +77,17 @@ public class TemplateEngineService {
     let staging = parent.appendingPathComponent(".createvideo-" + UUID().uuidString)
     defer { try? fileManager.removeItem(at: staging) }
     try fileManager.copyItem(at: template.sourceURL.resolvingSymlinksInPath(), to: staging)
+    for path in removed {
+      let url = try Self.layoutURL(path, in: staging)
+      if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
+    }
+    for path in folders {
+      let url = try Self.layoutURL(path, in: staging)
+      guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else {
+        throw CreationError("Un lien occupe l’emplacement du dossier « " + path + " ».")
+      }
+      try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+    }
     for item in customFilesToInject {
       let dir = staging.appendingPathComponent(item.relativeFolderPath)
       guard
@@ -95,6 +106,17 @@ public class TemplateEngineService {
       where fileManager.fileExists(atPath: destination.path)
     { throw TemplateEngineServiceError.destinationExists }
     return destination
+  }
+
+  static func layoutURL(_ path: String, in root: URL) throws -> URL {
+    for component in path.components(separatedBy: "/") { try checkComponent(component) }
+    let base = root.resolvingSymlinksInPath().standardizedFileURL
+    let url = base.appendingPathComponent(path)
+    let parent = url.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+    guard parent == base.path || parent.hasPrefix(base.path + "/") else {
+      throw CreationError("Le dossier sort de la structure du montage.")
+    }
+    return url
   }
 
   private func processDirectory(
@@ -119,13 +141,15 @@ public class TemplateEngineService {
 struct FolderPlan {
   let template: Template
   let injections: [Injection]
+  var folders: [String] = []
+  var removed: [String] = []
   struct Entry: Identifiable {
     let path: String
     let directory: Bool
     let custom: Bool
     var id: String { path }
   }
-  func entries(config: ProjectConfiguration, parameters: [ProjectParameter]) throws -> [Entry] {
+  func sourceEntries() throws -> [Entry] {
     let fm = FileManager.default
     var paths: [String: (Bool, Bool)] = [:]
     func visit(_ base: URL, prefix: String) throws {
@@ -135,31 +159,48 @@ struct FolderPlan {
       {
         let v = try item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         let path = prefix + item.lastPathComponent
+        if removed.contains(path) { continue }
         let dir = v.isDirectory == true && v.isSymbolicLink != true
         paths[path] = (dir, false)
         if dir { try visit(item, prefix: path + "/") }
       }
     }
     try visit(template.sourceURL, prefix: "")
-    try TemplateEngineService.validate(injections)
-    for item in injections {
+    func addParents(of path: String) throws {
       var prefix = ""
-      for part in item.relativeFolderPath.split(separator: "/") {
+      for part in path.split(separator: "/") {
         prefix += String(part)
-        paths[prefix] = (true, false)
+        if paths[prefix]?.0 == false { throw CreationError("Un fichier occupe le dossier « " + prefix + " ».") }
+        if paths[prefix] == nil { paths[prefix] = (true, true) }
         prefix += "/"
       }
-      paths[prefix + item.targetFileName] = (false, true)
     }
+    for path in folders {
+      _ = try TemplateEngineService.layoutURL(path, in: template.sourceURL)
+      try addParents(of: path)
+    }
+    for item in injections {
+      try addParents(of: item.relativeFolderPath)
+      let path = item.relativeFolderPath.isEmpty ? item.targetFileName : item.relativeFolderPath + "/" + item.targetFileName
+      guard paths[path]?.0 != true else { throw CreationError("Un dossier porte déjà le nom « " + path + " ».") }
+      paths[path] = (false, true)
+    }
+    return paths.map { Entry(path: $0.key, directory: $0.value.0, custom: $0.value.1) }
+      .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+  }
+
+  func entries(config: ProjectConfiguration, parameters: [ProjectParameter]) throws -> [Entry] {
+    try TemplateEngineService.validate(injections)
     var seen = Set<String>()
-    return try paths.map { path, spec in
+    return try sourceEntries().map { entry in
+      let path = entry.path
       let rendered = try path.split(separator: "/").map {
         try TemplateEngineService.render(String($0), config: config, parameters: parameters)
       }.joined(separator: "/")
       guard seen.insert(rendered).inserted else {
         throw CreationError("Deux éléments produisent le même chemin : \(rendered).")
       }
-      return Entry(path: rendered, directory: spec.0, custom: spec.1)
+      return Entry(path: rendered, directory: entry.directory, custom: entry.custom)
     }.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
   }
 }

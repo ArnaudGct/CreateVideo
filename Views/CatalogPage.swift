@@ -22,6 +22,9 @@ struct CatalogPage: View {
   @State private var creating = false
   @State private var detail: CatalogItem?
   @State private var editing: Client?
+  @State private var localName = ""
+  @State private var renamingLocal = false
+  @State private var removingLocal = false
   @State private var retryIntent: CatalogIntent?
   @State private var pickLocal: UUID?
   private var projects: Bool { kind == .projects || owner != nil }
@@ -36,7 +39,7 @@ struct CatalogPage: View {
         title: kind == .projects ? "Projets" : "Clients",
         icon: kind == .projects ? "folder" : "person.2"
       ) {
-        if detail == nil {
+        if detail == nil && editing == nil {
           Button {
             Task { await catalog.refresh(manual: true) }
           } label: {
@@ -67,7 +70,9 @@ struct CatalogPage: View {
           Spacer()
         }
       }
-      if let detail {
+      if let editing {
+        localPage(vm.clients.first { $0.id == editing.id } ?? editing)
+      } else if let detail {
         detailPage(detail)
       } else {
         if let owner {
@@ -97,11 +102,6 @@ struct CatalogPage: View {
             if let row = catalog.item(creationKind, id) { open(row, kind: creationKind) }
           })
       }
-      .sheet(item: $editing, onDismiss: { vm.loadClients() }) { local in
-        ProfileEditor(
-          client: local, localOnly: !catalog.cache.profiles.values.contains(local.id),
-          onSaved: { vm.loadClients() })
-      }
       .task { await catalog.refresh() }
   }
   private func detailPage(_ original: CatalogItem) -> some View {
@@ -115,9 +115,10 @@ struct CatalogPage: View {
             detailKind == .projects ? "Retour aux projets" : "Retour au client",
             systemImage: "chevron.left")
         }.buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
-        Text(item.name).font(Studio.font(21, .semibold)).fixedSize(
-          horizontal: false, vertical: true
-        ).textSelection(.enabled)
+        HStack(spacing: 12) {
+          Text(item.name).font(Studio.font(21, .semibold)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+          if detailKind == .clients { notionLink(item) }
+        }
         if detailKind == .projects {
           Text(catalog.item(.clients, item.client_id)?.name ?? "Sans client").foregroundStyle(
             .secondary)
@@ -145,17 +146,8 @@ struct CatalogPage: View {
             } catch { catalog.issue = error.localizedDescription }
           }
         }
-        if let page = item.notionPage {
-          Link(
-            "Ouvrir la fiche Notion ↗",
-            destination: URL(
-              string: "https://www.notion.so/"
-                + page.uuidString.replacingOccurrences(of: "-", with: ""))!)
-        } else if !catalog.demo && catalog.state(item.id) == nil {
-          Text("Correspondance Notion non confirmée").font(Studio.font(12)).foregroundStyle(
-            .secondary)
-        }
         if detailKind == .projects {
+          notionLink(item)
           Text(item.is_archived == true ? "Archivé" : "En cours").foregroundStyle(.secondary)
           Divider()
           Text("Dossiers du projet sur ce Mac").font(Studio.font(16, .semibold))
@@ -183,58 +175,46 @@ struct CatalogPage: View {
             prepare(item)
           }.buttonStyle(StudioButton(primary: true))
         } else {
-          Button { chooseFolder(for: item, shared: true) } label: {
-            Label("Associer un dossier de travail partagé", systemImage: "folder.badge.plus")
-          }.buttonStyle(StudioButton(primary: false))
-          if let local = profile(item) {
-            Text(local.structureMode.rawValue)
-            Button {
-              NSWorkspace.shared.open(ClientService.shared.sourcesFolder(for: local))
-            } label: { Label("Ouvrir les sources dans le Finder", systemImage: "folder") }
-              .buttonStyle(StudioButton(primary: false))
-            if !local.notes.isEmpty { Text(local.notes).foregroundStyle(.secondary) }
-            Button("Personnaliser ce client") { editing = local }.buttonStyle(
-              StudioButton(primary: false))
-          } else {
-            let available = vm.clients.filter { !catalog.cache.profiles.values.contains($0.id) }
-            if !available.isEmpty {
-              FieldLabel("Associer une fiche CreateVideo existante")
-              SearchChoice(
-                title: available.first { $0.id == pickLocal }?.name ?? "Choisir une fiche",
-                icon: "person", prompt: "Rechercher une fiche locale",
-                rows: available.map {
-                  ChoiceRow(
-                    value: $0.id, title: $0.name, detail: String($0.id.uuidString.suffix(6)))
-                },
-                selected: pickLocal
-              ) { pickLocal = $0 }
-              Button("Confirmer le rapprochement") {
-                guard let pickLocal else { return }
-                do { try catalog.bind(item.id, local: pickLocal) } catch {
-                  catalog.issue = error.localizedDescription
-                }
-              }.buttonStyle(StudioButton(primary: false)).disabled(pickLocal == nil)
+          let local = profile(item) ?? Client(id: item.id, name: item.name)
+          ClientLayoutView(vm: vm, client: local) { draft in
+            if catalog.cache.profiles[catalog.canonical(item.id)] == nil { try catalog.bind(item.id, local: draft.id) }
+            try ClientService.shared.persistProfile(draft)
+            vm.loadClients()
+          }.id(local.id)
+          let available = vm.clients.filter { !catalog.cache.profiles.values.contains($0.id) }
+          if profile(item) == nil && !available.isEmpty {
+            DisclosureGroup("Reprendre une ancienne fiche locale") {
+              SearchChoice(title: "Choisir la fiche locale", icon: "link", prompt: "Rechercher une fiche locale",
+                           rows: available.map { ChoiceRow(value: $0.id, title: $0.name, detail: String($0.id.uuidString.suffix(6))) }) { id in
+                pickLocal = id
+              }.padding(.top, 6)
+              if let match = available.first(where: { $0.id == pickLocal }) {
+                Button("Associer « " + match.name + " »") {
+                  do { try catalog.bind(item.id, local: match.id) } catch { catalog.issue = error.localizedDescription }
+                }.buttonStyle(StudioButton(primary: false))
+              }
             }
-            Button("Créer une personnalisation locale") {
-              let local = ClientService.shared.createClient(name: item.name)
-              do {
-                try catalog.bind(item.id, local: local.id)
-                vm.loadClients()
-                editing = local
-              } catch { catalog.issue = error.localizedDescription }
-            }.buttonStyle(StudioButton(primary: false))
           }
         }
         let shared = catalog.workspaces(detailKind == .projects ? item.client_id : item.id)
-        if !shared.isEmpty {
+        if detailKind == .clients || !shared.isEmpty {
           Divider()
-          Text("Dossiers de travail partagés du client").font(Studio.font(16, .semibold))
-          ForEach(shared) { folder in
-            Button {
-              FileManagerService.shared.openInFinder(url: folder.url)
-            } label: { Label(folder.url.lastPathComponent, systemImage: "folder") }
-              .buttonStyle(StudioButton(primary: false)).help(folder.url.path)
-          }
+          DisclosureGroup("Dossiers utilisés pour plusieurs montages") {
+            VStack(alignment: .leading, spacing: 8) {
+              ForEach(shared) { folder in
+                Button { FileManagerService.shared.openInFinder(url: folder.url) } label: {
+                  Label(folder.url.lastPathComponent, systemImage: "folder")
+                }.buttonStyle(StudioButton(primary: false)).help(folder.url.path)
+              }
+              if detailKind == .clients {
+                Text("Retrouvez ici un dossier existant qui regroupe plusieurs montages, par exemple les shorts de ce client.")
+                  .font(Studio.font(12)).foregroundStyle(.secondary)
+                Button { chooseFolder(for: item, shared: true) } label: {
+                  Label("Lier un dossier existant…", systemImage: "link")
+                }.buttonStyle(StudioButton(primary: false))
+              }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+          }.font(Studio.font(14))
         }
       }.frame(maxWidth: .infinity, alignment: .leading).padding(24).font(Studio.font(14))
         .alert(
@@ -256,6 +236,55 @@ struct CatalogPage: View {
         }
     }
   }
+  @ViewBuilder private func notionLink(_ item: CatalogItem) -> some View {
+    if let page = item.notionPage {
+      Link("Fiche Notion ↗", destination: URL(string: "https://www.notion.so/" + page.uuidString.replacingOccurrences(of: "-", with: ""))!)
+        .font(Studio.font(13))
+    } else if detailKind == .projects && !catalog.demo && catalog.state(item.id) == nil {
+      Text("Correspondance Notion non confirmée").font(Studio.font(12)).foregroundStyle(.secondary)
+    }
+  }
+
+  private func localPage(_ client: Client) -> some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 15) {
+        Button { editing = nil } label: { Label("Retour aux clients", systemImage: "chevron.left") }
+          .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
+        HStack {
+          Text(client.name).font(Studio.font(21, .semibold))
+          Spacer()
+          ActionMenu(title: "Actions", icon: "ellipsis.circle") {
+            Button("Renommer le client…") { localName = client.name; renamingLocal = true }
+            Button("Supprimer le client local…", role: .destructive) { removingLocal = true }
+          }
+        }
+        ClientLayoutView(vm: vm, client: client) { draft in
+          try ClientService.shared.persistProfile(draft)
+          vm.loadClients()
+        }.id(client.id)
+      }.frame(maxWidth: .infinity, alignment: .leading).padding(24)
+    }
+    .alert("Nom du client local", isPresented: $renamingLocal) {
+      TextField("Nom", text: $localName)
+      Button("Annuler", role: .cancel) {}
+      Button("Enregistrer") {
+        var renamed = client
+        renamed.name = localName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !renamed.name.isEmpty else { return }
+        do { try ClientService.shared.persistProfile(renamed); vm.loadClients() }
+        catch { catalog.issue = error.localizedDescription }
+      }
+    }
+    .confirmationDialog("Supprimer ce client local et ses personnalisations ?", isPresented: $removingLocal) {
+      Button("Supprimer le client local", role: .destructive) {
+        ClientService.shared.deleteClient(client)
+        vm.loadClients()
+        editing = nil
+      }
+      Button("Annuler", role: .cancel) {}
+    }
+  }
+
   private func chooseFolder(for item: CatalogItem, shared: Bool) {
     guard let window = NSApp.keyWindow else { return }
     let panel = NSOpenPanel()
@@ -492,64 +521,6 @@ struct CatalogPage: View {
   }
   private func empty(_ text: String) -> some View {
     Text(text).font(Studio.font(13)).foregroundStyle(.secondary).padding(.vertical, 18)
-  }
-}
-
-struct ProfileEditor: View {
-  @State var client: Client
-  var localOnly = false
-  @State private var removing = false
-  let onSaved: () -> Void
-  @Environment(\.dismiss) var dismiss
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        if localOnly {
-          TextField("Nom du client local", text: $client.name).textFieldStyle(StudioInput())
-          Button(role: .destructive) {
-            removing = true
-          } label: {
-            Image(systemName: "trash")
-          }
-          .buttonStyle(StudioButton(primary: false))
-          .accessibilityLabel("Supprimer le client local")
-          .help("Supprimer le client local")
-        } else {
-          Text(client.name).font(Studio.font(23, .semibold))
-        }
-        Spacer()
-        Button("Terminer") { dismiss() }.buttonStyle(StudioButton(primary: false)).keyboardShortcut(.cancelAction)
-      }
-      FieldLabel("Notes locales")
-      TextField("Notes du client", text: $client.notes).textFieldStyle(StudioInput())
-      ValueChoice(
-        prompt: "Rechercher un mode de structure", icon: "folder.badge.gearshape",
-        selection: $client.structureMode, values: ClientStructureMode.allCases
-      ) { $0.rawValue }
-      Divider()
-      switch client.structureMode {
-      case .standard:
-        Text("Le montage utilise le modèle choisi à la création.").foregroundStyle(.secondary)
-        Spacer()
-      case .templateSync: ClientTemplateSyncView(client: $client, onClientUpdated: { save() })
-      case .fullyCustom: ClientStructureEditorView(client: client, onStructureChanged: { save() })
-      }
-    }.padding(18).frame(minWidth: 610, minHeight: 420)
-      .onChange(of: client) { _ in save() }
-      .confirmationDialog(
-        "Supprimer ce client local et ses personnalisations ?", isPresented: $removing
-      ) {
-        Button("Supprimer le client local", role: .destructive) {
-          ClientService.shared.deleteClient(client)
-          onSaved()
-          dismiss()
-        }
-        Button("Annuler", role: .cancel) {}
-      }
-  }
-  func save() {
-    ClientService.shared.updateClient(client)
-    onSaved()
   }
 }
 

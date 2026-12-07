@@ -92,6 +92,59 @@ public class ClientService {
         }
     }
     
+    /// Saving an edit is also the first write for a catalogue-only client.
+    func persistProfile(_ draft: Client) throws {
+        var clients: [Client] = []
+        if fileManager.fileExists(atPath: clientsJSONURL.path) {
+            clients = try JSONDecoder().decode([Client].self, from: Data(contentsOf: clientsJSONURL))
+        }
+        var edited = draft
+        let sources = ClientSources(library: rootDirectory)
+        try sources.prepareFolder(&edited)
+        edited.updatedAt = Date()
+        if let index = clients.firstIndex(where: { $0.id == edited.id }) { clients[index] = edited }
+        else { clients.append(edited) }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+        try encoder.encode(clients).write(to: clientsJSONURL, options: .atomic)
+        sources.refreshModelLink(edited)
+        AutoBackupManager.shared.scheduleAutoBackup()
+    }
+
+    /// Keep each original on disk, including the previous source when replacing a template file.
+    func stageFiles(_ urls: [URL], in parent: String, replacing name: String?, model: String,
+                    client: inout Client, occupied: Set<String>) throws -> [URL] {
+        let sources = ClientSources(library: rootDirectory)
+        try sources.prepareFolder(&client)
+        var used = Set(occupied.map { $0.lowercased() })
+        var copied: [URL] = []
+        do {
+            for url in urls {
+                let original = url.lastPathComponent
+                let stem = (original as NSString).deletingPathExtension
+                let ext = url.pathExtension.isEmpty ? "" : "." + url.pathExtension
+                var target = name ?? original
+                var serial = 1
+                while name == nil && used.contains(target.lowercased()) {
+                    serial += 1
+                    target = stem + " (" + String(serial) + ")" + ext
+                }
+                var file = ClientCustomFile(originalFileName: original, relativeFolderPath: parent,
+                                            targetFileName: target, storedFileName: UUID().uuidString)
+                try sources.store(url, file: &file, client: client, reserved: [], model: model)
+                copied.append(sources.source(file, for: client))
+                used.insert(target.lowercased())
+                client.layout.files.removeAll { $0.fullRelativePath == file.fullRelativePath }
+                if client.structureMode == .templateSync { client.customFiles.removeAll { $0.fullRelativePath == file.fullRelativePath } }
+                client.layout.files.append(file)
+            }
+            return copied
+        } catch {
+            for url in copied { try? fileManager.removeItem(at: url) }
+            throw error
+        }
+    }
+
     public func deleteClient(_ client: Client) {
         var clients = getClients()
         clients.removeAll { $0.id == client.id }

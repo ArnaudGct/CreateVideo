@@ -55,11 +55,43 @@ public struct ClientCustomFile: Identifiable, Codable, Equatable, Hashable {
     }
 }
 
+enum ClientBaseModel: Codable, Hashable {
+    case applicationDefault
+    case named(String)
+    case originalStructure
+}
+
+struct ClientLayout: Codable, Equatable, Hashable {
+    var base: ClientBaseModel?
+    var folders: [String] = []
+    var removed: [String] = []
+    var files: [ClientCustomFile] = []
+}
+
 public struct Client: Identifiable, Codable, Equatable, Hashable {
     public var id: UUID
     public var name: String
     public var notes: String
     public var structureMode: ClientStructureMode
+    var layout = ClientLayout()
+
+    var baseModel: ClientBaseModel {
+        if let base = layout.base { return base }
+        switch structureMode {
+        case .standard: return .applicationDefault
+        case .templateSync: return .named(syncedTemplateName ?? "Montage Vidéo")
+        case .fullyCustom: return .originalStructure
+        }
+    }
+
+    var layoutFiles: [ClientCustomFile] {
+        (structureMode == .templateSync ? customFiles : []) + layout.files
+    }
+
+    var hasClientLayout: Bool {
+        baseModel != .applicationDefault || !layoutFiles.isEmpty || !layout.folders.isEmpty || !layout.removed.isEmpty
+    }
+
     public var sourceFolder: String? = nil
     public var syncedTemplateName: String?
     public var customFiles: [ClientCustomFile]
@@ -94,7 +126,7 @@ public struct Client: Identifiable, Codable, Equatable, Hashable {
     
     // Décodage avec rétrocompatibilité
     enum CodingKeys: String, CodingKey {
-        case id, name, notes, structureMode, useCustomStructure, sourceFolder, syncedTemplateName, customFiles, createdAt, updatedAt
+        case id, name, notes, layout, structureMode, useCustomStructure, sourceFolder, syncedTemplateName, customFiles, createdAt, updatedAt
     }
     
     public init(from decoder: Decoder) throws {
@@ -111,6 +143,7 @@ public struct Client: Identifiable, Codable, Equatable, Hashable {
             self.structureMode = .standard
         }
         
+        layout = try container.decodeIfPresent(ClientLayout.self, forKey: .layout) ?? ClientLayout()
         self.sourceFolder = try container.decodeIfPresent(String.self, forKey: .sourceFolder)
         self.syncedTemplateName = try container.decodeIfPresent(String.self, forKey: .syncedTemplateName)
         self.customFiles = try container.decodeIfPresent([ClientCustomFile].self, forKey: .customFiles) ?? []
@@ -123,6 +156,7 @@ public struct Client: Identifiable, Codable, Equatable, Hashable {
         try container.encode(id, forKey: .id)
         try container.encode(name, forKey: .name)
         try container.encode(notes, forKey: .notes)
+        if layout != ClientLayout() { try container.encode(layout, forKey: .layout) }
         try container.encode(structureMode, forKey: .structureMode)
         try container.encode(useCustomStructure, forKey: .useCustomStructure)
         try container.encodeIfPresent(sourceFolder, forKey: .sourceFolder)

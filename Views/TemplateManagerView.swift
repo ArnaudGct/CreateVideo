@@ -9,6 +9,7 @@ public struct TemplateManagerView: View {
     @State private var showDeleteConfirmation = false
     @FocusState private var isNameFocused: Bool
     @State private var renaming = false
+    @State private var issue: String?
     @Environment(\.undoManager) var undoManager
     
     public init(viewModel: CreateVideoViewModel) {
@@ -27,13 +28,18 @@ public struct TemplateManagerView: View {
             }
             HStack(spacing:12) {
                 SearchChoice(title: selectedTemplate?.name ?? "Choisir un modèle", icon: "folder",
-                             prompt: "Rechercher un modèle", rows: viewModel.templates.map { ChoiceRow(value: $0.id, title: $0.name) },
+                             prompt: "Rechercher un modèle", rows: viewModel.templates.map { ChoiceRow(value: $0.id, title: $0.name, note: $0.id == viewModel.defaultTemplate?.id ? "Par défaut" : "") },
                              selected: selectedTemplateID) { id in
                     selectedTemplateID = id
                     editingName = viewModel.templates.first { $0.id == id }?.name ?? ""
                 }.frame(maxWidth: 350)
                 ActionMenu(title: "Actions", icon: "ellipsis.circle") {
                     if let template = selectedTemplate {
+                        Button {
+                            do { try viewModel.setDefaultModel(template) } catch { issue = error.localizedDescription }
+                        } label: { Label("Définir par défaut", systemImage: "checkmark.circle") }
+                        .disabled(template.id == viewModel.defaultTemplate?.id)
+                        Divider()
                         Button("Renommer") { renaming = true }
                         Button("Dupliquer") { duplicateCurrentTemplate(template) }
                         Button("Afficher dans le Finder") { FileManagerService.shared.openInFinder(url:template.sourceURL) }
@@ -41,6 +47,9 @@ public struct TemplateManagerView: View {
                         Divider()
                     }
                     Button("Ouvrir la bibliothèque") { FileManagerService.shared.openInFinder(url:FileManagerService.shared.defaultTemplatesDirectory) }
+                }
+                if selectedTemplate != nil && selectedTemplateID == viewModel.defaultTemplate?.id {
+                    Label("Par défaut", systemImage: "checkmark.circle.fill").font(Studio.font(12)).foregroundStyle(.secondary)
                 }
                 Spacer()
             }.padding(.horizontal,24).padding(.vertical,12)
@@ -59,18 +68,25 @@ public struct TemplateManagerView: View {
         }.background(Studio.paper).font(Studio.font(14))
         .onAppear {
             viewModel.loadTemplates()
-            let initial = viewModel.selectedTemplate ?? viewModel.templates.first
+            let initial = viewModel.defaultTemplate
             selectedTemplateID = initial?.id
             editingName = initial?.name ?? ""
         }
+        .alert("Modification du modèle impossible", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) {
+            Button("Fermer") {}
+        } message: { Text(issue ?? "") }
         .confirmationDialog(
             "Supprimer le modèle",
             isPresented: $showDeleteConfirmation,
             presenting: templateToDelete
         ) { template in
             Button("Supprimer \"\(template.name)\"", role: .destructive) {
+                let wasDefault = template.id == viewModel.defaultTemplate?.id
                 FileManagerService.shared.deleteItem(at: template.sourceURL)
                 viewModel.loadTemplates()
+                if wasDefault && !FileManager.default.fileExists(atPath: template.sourceURL.path) {
+                    do { try viewModel.setDefaultModel(viewModel.defaultTemplate) } catch { issue = error.localizedDescription }
+                }
                 if selectedTemplateID == template.id {
                     selectedTemplateID = viewModel.templates.first?.id
                     if let first = viewModel.templates.first {
@@ -112,7 +128,18 @@ public struct TemplateManagerView: View {
             return
         }
         
-        if let newURL = FileManagerService.shared.renameItem(at: template.sourceURL, newName: trimmed, undoManager: undoManager) {
+        let wasDefault = template.id == viewModel.defaultTemplate?.id
+        if let newURL = FileManagerService.shared.renameItem(at: template.sourceURL, newName: trimmed) {
+            do {
+                for var client in viewModel.clients {
+                    var changed = false
+                    if client.syncedTemplateName == template.name { client.syncedTemplateName = newURL.lastPathComponent; changed = true }
+                    if client.layout.base == .named(template.name) { client.layout.base = .named(newURL.lastPathComponent); changed = true }
+                    if changed { try ClientService.shared.persistProfile(client) }
+                }
+                if wasDefault { try viewModel.setDefaultModel(Template(name: newURL.lastPathComponent, sourceURL: newURL)) }
+            } catch { issue = error.localizedDescription }
+            viewModel.loadClients()
             selectSavedTemplate(at: newURL)
         }
     }

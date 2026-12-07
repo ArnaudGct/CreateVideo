@@ -37,8 +37,8 @@ struct ClientSources {
     }
   }
 
-  func relativePath(for file: ClientCustomFile, client: Client) -> String {
-    let model = Self.component(client.syncedTemplateName ?? "Fichiers personnalisés")
+  func relativePath(for file: ClientCustomFile, client: Client, modelName: String? = nil) -> String {
+    let model = Self.component(modelName ?? client.syncedTemplateName ?? "Fichiers personnalisés")
     let dirs = file.relativeFolderPath.split(separator: "/").map { Self.component(String($0)) }
     return ([model] + dirs + [Self.component(file.originalFileName)]).joined(separator: "/")
   }
@@ -57,8 +57,8 @@ struct ClientSources {
     return library.appendingPathComponent(".clients_data/structures").appendingPathComponent(client.id.uuidString)
   }
 
-  func store(_ url: URL, file: inout ClientCustomFile, client: Client, reserved: Set<String>) throws {
-    let relative = relativePath(for: file, client: client)
+  func store(_ url: URL, file: inout ClientCustomFile, client: Client, reserved: Set<String>, model: String? = nil) throws {
+    let relative = relativePath(for: file, client: client, modelName: model)
     let name = relative as NSString
     var chosen = relative
     var index = 1
@@ -76,7 +76,8 @@ struct ClientSources {
     guard client.sourceFolder != nil else { return }
     let link = folder(client).appendingPathComponent("Modèle de base")
     let old = try? fm.destinationOfSymbolicLink(atPath: link.path)
-    let name = client.syncedTemplateName
+    let name: String?
+    if case .named(let model) = client.baseModel { name = model } else { name = nil }
     let hasModel = name.map { Self.component($0) == $0 && fm.fileExists(atPath: library.appendingPathComponent($0).path) } ?? false
     let path = hasModel ? name.map { "../../" + $0 } : nil
     guard path != old else { return }

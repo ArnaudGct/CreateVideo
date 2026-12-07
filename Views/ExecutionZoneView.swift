@@ -11,7 +11,7 @@ struct ExecutionZoneView: View {
   var project: CatalogItem? { catalog.item(.projects, draft.project) }
   var folderName: String { vm.config.finalProjectName(using: vm.parameters) }
   var custom: Bool {
-    vm.selectedClient?.structureMode == .fullyCustom && vm.useCustomClientStructureIfAvailable
+    vm.selectedClient?.baseModel == .originalStructure && vm.useCustomClientStructureIfAvailable
       && !vm.isManualTemplateOverride
   }
   var modelTitle: String {
@@ -56,18 +56,18 @@ struct ExecutionZoneView: View {
     case model(UUID)
   }
   private var currentModel: ModelChoice? {
-    if let c = vm.selectedClient, c.structureMode != .standard, !vm.isManualTemplateOverride {
+    if let c = vm.selectedClient, c.hasClientLayout, !vm.isManualTemplateOverride {
       return .profile
     }
     return vm.selectedTemplate.map { .model($0.id) }
   }
   private var modelRows: [ChoiceRow<ModelChoice>] {
     var rows = vm.templates.map { ChoiceRow(value: ModelChoice.model($0.id), title: $0.name) }
-    if let client = vm.selectedClient, client.structureMode != .standard {
+    if let client = vm.selectedClient, client.hasClientLayout {
       rows.insert(
         ChoiceRow(
           value: .profile, title: "Configuration de " + client.name,
-          detail: client.structureMode.rawValue), at: 0)
+          detail: "Arborescence du client"), at: 0)
     }
     return rows
   }
@@ -170,17 +170,13 @@ struct ExecutionZoneView: View {
           case .model(let id):
             if let model = vm.templates.first(where: { $0.id == id }) {
               vm.selectTemplateByUser(model)
-              if vm.selectedClient?.structureMode == .templateSync {
-                vm.useCustomClientStructureIfAvailable = false
-                vm.isManualTemplateOverride = true
-              }
             }
           }
         }
         if vm.isManualTemplateOverride {
           Text("Remplacement pour ce montage").font(Studio.font(12)).foregroundStyle(Studio.link)
-        } else if let c = vm.selectedClient, c.structureMode == .templateSync {
-          Text("\(c.customFiles.count) fichier(s) de \(c.name)").font(Studio.font(12))
+        } else if let c = vm.selectedClient, !c.layoutFiles.isEmpty {
+          Text("\(c.layoutFiles.count) fichier(s) de \(c.name)").font(Studio.font(12))
             .foregroundStyle(.secondary)
         }
       }
@@ -298,7 +294,7 @@ struct ExecutionZoneView: View {
             Text(String(parts.last ?? "")).lineLimit(1).truncationMode(.middle)
             if entry.custom {
               Image(systemName: "person.crop.circle").foregroundStyle(Studio.link).help(
-                "Fichier fourni par le client")
+                "Élément personnalisé pour ce client")
             }
           }.font(Studio.font(13)).padding(.leading, 18 + CGFloat(min(parts.count - 1, 6)) * 13)
             .padding(.trailing, 10)

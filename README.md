@@ -6,7 +6,7 @@ CreateVideo prépare les dossiers d’un montage à partir d’un modèle et des
 
 La version installée retrouve le compte et le cache de Tracker sur le Mac. La connexion manuelle se trouve dans **Réglages → Catalogue**. Le jeton reste dans le Trousseau macOS. Les correspondances Notion viennent du serveur Tracker.
 
-Les modèles communs se trouvent dans `~/Documents/ProjectBuilderTemplates`. Les sources personnalisées sont accessibles dans `Clients/<client>/<modèle>/`. La fiche client ouvre son dossier dans le Finder. Les fiches permettent également d’associer un dossier de montage existant à un projet ou un dossier de travail partagé à un client. La première migration conserve une copie de la bibliothèque antérieure dans le support applicatif de CreateVideo.
+Les modèles communs se trouvent dans `~/Documents/ProjectBuilderTemplates`. Les sources personnalisées sont accessibles dans `Clients/<client>/<modèle>/`. Dans la fiche client, sélectionnez un dossier dans l’arborescence, puis utilisez **Ajouter** pour y créer un sous-dossier ou y importer plusieurs fichiers. Le clic secondaire sur un fichier permet de le remplacer ou d’afficher sa source dans le Finder. **Modèles → Actions → Définir par défaut** choisit le modèle suivi par les fiches qui héritent du défaut. Les dossiers de montages existants se retrouvent sur la fiche du projet ou dans **Dossiers utilisés pour plusieurs montages** sur celle du client. La première migration conserve une copie de la bibliothèque antérieure dans le support applicatif de CreateVideo.
 
 ## Développement
 
