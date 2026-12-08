@@ -22,7 +22,7 @@ struct UpdatePrompt: ViewModifier {
                 return Alert(title: Text("Aucune version stable disponible"))
             case .downloadFailed:
                 return Alert(title: Text("Impossible d’ouvrir le téléchargement"),
-                             message: Text("Réessaie depuis le menu CreateVideo."))
+                             message: Text("Réessaie depuis les réglages de CreateVideo."))
             case .unavailable:
                 return Alert(title: Text("Vérification indisponible"),
                              message: Text("Vérifie ta connexion et réessaie."))

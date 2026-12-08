@@ -138,7 +138,8 @@ public struct DashboardView: View {
                 draft.selectProject(project,catalog:catalog,vm:viewModel); currentTab = .project
             }.id(currentTab)
         case .templates: TemplateManagerView(viewModel:viewModel)
-        case .settings: StudioSettings(vm:viewModel,catalog:catalog,section:$settingsSection)
+        case .settings:
+            StudioSettings(vm: viewModel, catalog: catalog, updates: updateManager, section: $settingsSection)
         }
     }
 

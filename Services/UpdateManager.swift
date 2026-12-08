@@ -74,7 +74,7 @@ final class UpdateManager: ObservableObject {
     let installed: String
     private let feed: ReleaseFeed
     private let defaults: UserDefaults
-    private var checking = false
+    @Published private(set) var checking = false
     private var requestedManually = false
     private var nextCheck = Date.distantPast
 

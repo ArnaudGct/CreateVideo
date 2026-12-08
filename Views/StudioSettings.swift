@@ -3,6 +3,7 @@ import SwiftUI
 struct StudioSettings: View {
   @ObservedObject var vm: CreateVideoViewModel
   @ObservedObject var catalog: CatalogStore
+  @ObservedObject var updates: UpdateManager
   enum Section: Hashable { case general, catalog, backups }
   @Binding var section: Section
   @State private var naming = false
@@ -27,6 +28,14 @@ struct StudioSettings: View {
           StudioSettingsSection("Après la génération") {
             Toggle("Ouvrir le dossier dans le Finder", isOn: $vm.openInFinderAfterCreation)
             Toggle("Fermer CreateVideo après la génération", isOn: $vm.quitAfterCreation)
+          }
+          StudioSettingsSection("Mises à jour") {
+            Text(verbatim: "Version installée : \(updates.installed)")
+            Button("Rechercher les mises à jour") {
+              Task { await updates.check(manual: true) }
+            }
+            .buttonStyle(StudioButton(primary: false))
+            .disabled(updates.checking)
           }
           StudioSettingsSection("Nommage par défaut") {
             Button { naming = true } label: {
