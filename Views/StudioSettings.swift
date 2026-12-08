@@ -18,10 +18,10 @@ struct StudioSettings: View {
       VStack(alignment: .leading, spacing: 18) {
         Text("Réglages").font(Studio.font(30, .semibold)).tracking(-0.6)
           .accessibilityAddTraits(.isHeader)
-        StudioSegmentedControl(label: "Section des réglages", selection: $section, options: [
-          (.general, "Général", "gearshape"),
-          (.catalog, "Catalogue", "books.vertical"),
-          (.backups, "Sauvegardes", "externaldrive")
+        StudioSegments(title: "Section des réglages", selection: $section, options: [
+          SegmentOption(.general, "Général", icon: "gearshape"),
+          SegmentOption(.catalog, "Catalogue", icon: "books.vertical"),
+          SegmentOption(.backups, "Sauvegardes", icon: "externaldrive")
         ])
         switch section {
         case .general:

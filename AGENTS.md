@@ -4,4 +4,4 @@ Les boutons d’action, champs et sélecteurs partagent la hauteur de 36 points 
 
 Les actions utilisent les deux variantes de StudioButton. Le bouton « Exporter toutes les données » sert de référence pour une action secondaire. Les commandes de sélection et de navigation, dont Filtrer et Colonnes, suivent la présentation du catalogue Tracker.
 
-Pour les onglets et modes affichés côte à côte, utiliser StudioSegmentedControl. Il reprend le composant « Pomodoro / Chronomètre » de FocusPanel.vue dans Tracker.
+Pour les onglets et modes affichés côte à côte, utiliser StudioSegments. Il reprend la vue SettingsTabBar des Réglages du Tracker et le modèle Swift de la section « Onglets et modes » du skill.

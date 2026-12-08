@@ -218,10 +218,10 @@ public struct ClientDatabaseView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                     
-                    StudioSegmentedControl(label: "Mode de structure", selection: clientBinding.structureMode, options: [
-                        (.standard, ClientStructureMode.standard.rawValue, "folder"),
-                        (.templateSync, ClientStructureMode.templateSync.rawValue, "doc.on.doc"),
-                        (.fullyCustom, ClientStructureMode.fullyCustom.rawValue, "folder.badge.gearshape")
+                    StudioSegments(title: "Mode de structure", selection: clientBinding.structureMode, options: [
+                        SegmentOption(.standard, ClientStructureMode.standard.rawValue, icon: "folder"),
+                        SegmentOption(.templateSync, ClientStructureMode.templateSync.rawValue, icon: "doc.on.doc"),
+                        SegmentOption(.fullyCustom, ClientStructureMode.fullyCustom.rawValue, icon: "folder.badge.gearshape")
                     ])
                     .onChange(of: clientBinding.wrappedValue.structureMode) { newMode in
                         if newMode == .templateSync && clientBinding.wrappedValue.syncedTemplateName == nil {
