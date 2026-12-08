@@ -218,13 +218,11 @@ public struct ClientDatabaseView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                     
-                    Picker("Mode de structure", selection: clientBinding.structureMode) {
-                        ForEach(ClientStructureMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    StudioSegmentedControl(label: "Mode de structure", selection: clientBinding.structureMode, options: [
+                        (.standard, ClientStructureMode.standard.rawValue, "folder"),
+                        (.templateSync, ClientStructureMode.templateSync.rawValue, "doc.on.doc"),
+                        (.fullyCustom, ClientStructureMode.fullyCustom.rawValue, "folder.badge.gearshape")
+                    ])
                     .onChange(of: clientBinding.wrappedValue.structureMode) { newMode in
                         if newMode == .templateSync && clientBinding.wrappedValue.syncedTemplateName == nil {
                             let defaultTpl = FileManagerService.shared.getTemplates().first(where: { $0.name.lowercased().contains("montage") }) ?? FileManagerService.shared.getTemplates().first
