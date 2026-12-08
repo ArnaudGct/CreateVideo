@@ -24,7 +24,7 @@ import plistlib,sys
 with open(sys.argv[1],"wb") as target:
     plistlib.dump(dict(CFBundleName="CreateVideo",CFBundleDisplayName="CreateVideo",CFBundleExecutable="CreateVideo",
         CFBundleIdentifier="fr.arnaudgct.createvideo.development",CFBundleIconFile="AppIcon.icns",
-        CFBundleVersion="140",CFBundleShortVersionString="1.4.0-dev.1",CFBundlePackageType="APPL",
+        CFBundleVersion="141",CFBundleShortVersionString="1.4.1-dev.1",CFBundlePackageType="APPL",
         LSMinimumSystemVersion="13.0",NSHighResolutionCapable=True,CFBundleDevelopmentRegion="fr"),target)
 PY
 if [[ -n "${SDKROOT:-}" && "$SDKROOT" == */MacOSX26.5.sdk ]]; then

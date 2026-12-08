@@ -18,6 +18,8 @@ Les modèles communs se trouvent dans `~/Documents/ProjectBuilderTemplates`. Les
 2. Créer une release GitHub avec le tag correspondant, par exemple `v1.3.0`, puis joindre `CreateVideo-v1.3.0.dmg`.
 3. Publier la release et vérifier que le workflow **Distribution macOS** a synchronisé la même version et la même empreinte SHA-256 sur Tracker.
 
-CreateVideo vérifie les mises à jour au lancement. Le bouton de téléchargement relit la dernière version et ouvre le DMG dans le navigateur. Lorsque la release GitHub est privée ou inaccessible, le Mac lit le manifeste du serveur Tracker. Le téléchargement sur ce serveur nécessite une session Tracker connectée. Le workflow utilise le secret de publication `CREATEVIDEO_PUBLISH_KEY`.
+CreateVideo vérifie les mises à jour au lancement. Comme dans Tracker, l’alerte macOS affiche la version disponible et la version installée. **Plus tard** reporte le rappel pour cette version de 24 heures. **CreateVideo → Rechercher des mises à jour…** permet de la retrouver immédiatement.
+
+Au clic sur **Télécharger la mise à jour**, CreateVideo vérifie à nouveau la disponibilité du DMG public et l’ouvre dans le navigateur. Si la release GitHub est privée ou inaccessible, l’application utilise le manifeste et le téléchargement du serveur Tracker. Ce téléchargement nécessite une session Tracker connectée. Le workflow utilise le secret de publication `CREATEVIDEO_PUBLISH_KEY`.
 
 Le script utilise une identité Developer ID si la variable `DEVELOPER_ID_APPLICATION` est définie. À défaut, il applique une signature locale. La notarisation Apple est une étape distincte.

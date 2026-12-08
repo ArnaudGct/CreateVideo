@@ -7,6 +7,8 @@
       let suite = CatalogTests()
       try await suite.testDistributionAndOrganizedFiles()
       print("OK · DMG public, repli privé et source Finder modifiable après migration")
+      try await suite.testUpdatePromptRechecksVisibilityAndDefersOnlyOfferedVersion()
+      print("OK · Alerte de mise à jour, report et passage de GitHub public au téléchargement Tracker au clic")
       try await suite.testOfflineNestedQueueLostReplyAndRelaunch()
       print("OK · Création imbriquée hors ligne, redémarrage, réponse perdue et déduplication")
       try await suite.testUncertainResultDoesNotPostAgain()

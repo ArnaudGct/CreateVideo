@@ -13,7 +13,7 @@ public enum NavigationTab: String, CaseIterable, Identifiable {
 
 public struct DashboardView: View {
     @StateObject private var viewModel = CreateVideoViewModel()
-    @StateObject private var updateManager = UpdateManager(repoName: "ArnaudGct/CreateVideo")
+    @StateObject private var updateManager = UpdateManager(feed: ReleaseFeed(repository: "ArnaudGct/CreateVideo"))
     @State private var currentTab: NavigationTab = .project
     @State private var settingsSection = StudioSettings.Section.general
     @StateObject private var catalog = CatalogStore()
@@ -74,7 +74,16 @@ public struct DashboardView: View {
                 draft.selectProject(first,catalog:catalog,vm:viewModel)
             }
             restored = true
-            if !Workspace.development { updateManager.checkForUpdates() }
+        }
+        .task {
+            guard !Workspace.development else { return }
+            while !Task.isCancelled {
+                await updateManager.check()
+                do { try await Task.sleep(nanoseconds: 600_000_000_000) } catch { return }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if !Workspace.development { Task { await updateManager.check() } }
         }
         .task {
             while !Task.isCancelled {
@@ -103,10 +112,10 @@ public struct DashboardView: View {
                 Task { await catalog.refresh() }
             }
         }
-        .sheet(isPresented:$updateManager.showUpdateSheet) { UpdateSheetView(updateManager:updateManager) }
+        .modifier(UpdatePrompt(updates: updateManager))
         .modifier(NavigationNotificationsModifier(
             currentTab:$currentTab, onExportTrigger:triggerDirectExport, onImportTrigger:triggerDirectImport,
-            onCheckUpdates:{ updateManager.checkForUpdates(isManualCheck:true) }
+            onCheckUpdates:{ Task { await updateManager.check(manual: true) } }
         ))
         .modifier(DirectBackupAlertsModifier(
             showExportSuccess: $showDirectExportSuccess,

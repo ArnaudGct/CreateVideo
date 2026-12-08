@@ -88,6 +88,63 @@ final class CatalogTests: ScenarioSuite {
     try checkEqual(try Data(contentsOf: result), Data([2]))
   }
 
+  func testUpdatePromptRechecksVisibilityAndDefersOnlyOfferedVersion() async throws {
+    let domain = "CreateVideo.Tests." + UUID().uuidString
+    let defaults = try required(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let repository = "Test/CreateVideo"
+    let direct = "https://github.com/" + repository + "/releases/download/v1.5.0/CreateVideo-v1.5.0.dmg"
+    let publicRelease = Data("""
+    {"tag_name":"v1.5.0","draft":false,"prerelease":false,"assets":[{"name":"CreateVideo-v1.5.0.dmg","state":"uploaded","browser_download_url":"\(direct)"}]}
+    """.utf8)
+    var githubStatus = 200
+    var mirror = "1.5.0"
+    var requestedHosts: [String] = []
+    let feed = ReleaseFeed(repository: repository) { url in
+      requestedHosts.append(url.host ?? "")
+      if url.host == "api.github.com" { return (publicRelease, githubStatus) }
+      try checkEqual(url.path, "/createvideo-macos.json")
+      return (try JSONEncoder().encode(["version": mirror]), 200)
+    }
+    func manager() -> UpdateManager { UpdateManager(feed: feed, installed: "1.4.0", defaults: defaults) }
+    let first = manager()
+    let offered = try required(PublishedVersion("1.5.0"))
+    await first.check()
+    try checkEqual(first.notice, .available(offered))
+    try checkEqual(requestedHosts, ["api.github.com"])
+    var opened: URL?
+    await first.downloadLatest(offered: offered) { opened = $0; return true }
+    try checkEqual(opened?.absoluteString, direct)
+
+    first.remindLater(offered)
+    let next = manager()
+    await next.check()
+    try checkEqual(next.notice, nil)
+    await next.check(manual: true)
+    try checkEqual(next.notice, .available(offered))
+    githubStatus = 404
+    await next.downloadLatest(offered: offered) { opened = $0; return true }
+    try checkEqual(opened?.absoluteString, "https://tracker.arnaudgct.fr/downloads/createvideo?minimum_version=1.5.0")
+    try checkEqual(Array(requestedHosts.suffix(2)), ["api.github.com", "tracker.arnaudgct.fr"])
+
+    mirror = "1.6.0"
+    let privateLaunch = manager()
+    await privateLaunch.check()
+    let newer = try required(PublishedVersion("1.6.0"))
+    try checkEqual(privateLaunch.notice, .available(newer))
+    mirror = "1.5.0"
+    opened = nil
+    await privateLaunch.downloadLatest(offered: newer) { opened = $0; return true }
+    try checkEqual(opened, nil)
+    try checkEqual(privateLaunch.notice, .downloadFailed)
+
+    githubStatus = 403
+    mirror = "1.4.0"
+    let current = manager()
+    await current.check(manual: true)
+    try checkEqual(current.notice, .current)
+  }
+
   func testOfflineNestedQueueLostReplyAndRelaunch() async throws {
     let api = Server()
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

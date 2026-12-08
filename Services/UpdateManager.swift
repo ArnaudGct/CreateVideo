@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct PublishedVersion: Comparable {
@@ -18,7 +17,6 @@ struct PublishedVersion: Comparable {
 
 struct MacRelease {
     let version: PublishedVersion
-    let notes: String
     let download: URL
 }
 
@@ -40,7 +38,7 @@ struct ReleaseFeed {
            let asset = item.assets.first(where: { $0.name == "CreateVideo-v" + version.text + ".dmg" && $0.state == "uploaded" }),
            let url = URL(string: asset.browser_download_url), url.scheme == "https", url.host == "github.com",
            url.user == nil, url.password == nil, url.path == "/" + repository + "/releases/download/" + item.tagName + "/" + asset.name {
-            return MacRelease(version: version, notes: item.body ?? "", download: url)
+            return MacRelease(version: version, download: url)
         }
         var endpointComponents = URLComponents(string: "https://tracker.arnaudgct.fr/createvideo-macos.json")!
         endpointComponents.queryItems = [URLQueryItem(name: "check", value: UUID().uuidString)]
@@ -52,74 +50,89 @@ struct ReleaseFeed {
         guard let version = PublishedVersion(text) else { throw URLError(.cannotParseResponse) }
         var download = URLComponents(string: "https://tracker.arnaudgct.fr/downloads/createvideo")!
         download.queryItems = [URLQueryItem(name: "minimum_version", value: version.text)]
-        return MacRelease(version: version, notes: "", download: download.url!)
+        return MacRelease(version: version, download: download.url!)
+    }
+}
+
+enum UpdateNotice: Identifiable, Equatable {
+    case available(PublishedVersion), current, noRelease, unavailable, downloadFailed
+
+    var id: String {
+        switch self {
+        case .available(let version): return version.text
+        case .current: return "current"
+        case .noRelease: return "noRelease"
+        case .unavailable: return "unavailable"
+        case .downloadFailed: return "downloadFailed"
+        }
     }
 }
 
 @MainActor
 final class UpdateManager: ObservableObject {
-    @Published var latestVersion = ""
-    @Published var releaseNotes = ""
-    @Published var showUpdateSheet = false
-    @Published private(set) var checking = false
-    private var requestedManually = false
+    @Published var notice: UpdateNotice?
+    let installed: String
     private let feed: ReleaseFeed
-    private let installed: String
+    private let defaults: UserDefaults
+    private var checking = false
+    private var requestedManually = false
+    private var nextCheck = Date.distantPast
 
-    init(repoName: String) {
-        feed = ReleaseFeed(repository: repoName)
-        installed = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    init(feed: ReleaseFeed, installed: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+         defaults: UserDefaults = .standard) {
+        self.feed = feed
+        self.installed = installed
+        self.defaults = defaults
     }
 
-    private func available() async throws -> MacRelease? {
+    private func isNewer(_ remote: PublishedVersion) throws -> Bool {
         let components = installed.components(separatedBy: "-")
         guard let local = PublishedVersion(components[0]) else { throw URLError(.cannotParseResponse) }
-        guard let release = try await feed.latest(),
-              release.version > local || (release.version == local && components.count > 1) else { return nil }
-        return release
+        return remote > local || (remote == local && components.count > 1)
     }
 
-    func checkForUpdates(isManualCheck: Bool = false) {
-        requestedManually = requestedManually || isManualCheck
-        guard !checking else { return }
+    func check(manual: Bool = false) async {
+        if checking {
+            if manual { requestedManually = true }
+            return
+        }
+        guard notice == nil, manual || Date() >= nextCheck else { return }
+        requestedManually = manual
         checking = true
-        Task {
-            defer { checking = false; requestedManually = false }
-            do {
-                if let release = try await available() {
-                    latestVersion = release.version.text
-                    releaseNotes = release.notes
-                    showUpdateSheet = true
-                } else if requestedManually { message("CreateVideo est à jour (version " + installed + ").") }
-            } catch {
-                if requestedManually { message("La vérification auprès de GitHub et de Tracker est indisponible. Réessayez après avoir vérifié votre connexion.") }
+        defer { checking = false }
+        do {
+            let release = try await feed.latest()
+            nextCheck = Date().addingTimeInterval(6 * 3600)
+            guard let release else {
+                if requestedManually { notice = .noRelease }
+                return
             }
+            if try isNewer(release.version) {
+                let until = defaults.object(forKey: "deferMacUpdateUntil") as? Date ?? .distantPast
+                if requestedManually || defaults.string(forKey: "deferMacUpdateVersion") != release.version.text || Date() >= until {
+                    notice = .available(release.version)
+                }
+            } else if requestedManually { notice = .current }
+        } catch {
+            nextCheck = Date().addingTimeInterval(10 * 60)
+            if requestedManually { notice = .unavailable }
         }
     }
 
-    func openUpdatePage() {
+    func downloadLatest(offered: PublishedVersion, open: (URL) -> Bool) async {
         guard !checking else { return }
         checking = true
-        Task {
-            defer { checking = false }
-            do {
-                guard let release = try await available() else {
-                    showUpdateSheet = false
-                    message("Aucune version plus récente n’est disponible.")
-                    return
-                }
-                guard NSWorkspace.shared.open(release.download) else { throw URLError(.cannotOpenFile) }
-                showUpdateSheet = false
-            } catch { message("Le téléchargement n’a pas pu être ouvert. Réessayez dans quelques instants.") }
-        }
+        defer { checking = false }
+        do {
+            guard let release = try await feed.latest() else { notice = .noRelease; return }
+            guard try isNewer(release.version) else { notice = .current; return }
+            guard release.version >= offered, open(release.download) else { notice = .downloadFailed; return }
+            remindLater(release.version)
+        } catch { notice = .unavailable }
     }
 
-    private func message(_ text: String) {
-        let alert = NSAlert()
-        alert.messageText = "Mise à jour de CreateVideo"
-        alert.informativeText = text
-        alert.addButton(withTitle: "OK")
-        if let window = NSApp.keyWindow { alert.beginSheetModal(for: window) }
-        else { alert.runModal() }
+    func remindLater(_ version: PublishedVersion) {
+        defaults.set(version.text, forKey: "deferMacUpdateVersion")
+        defaults.set(Date().addingTimeInterval(86400), forKey: "deferMacUpdateUntil")
     }
 }
