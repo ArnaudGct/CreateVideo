@@ -31,7 +31,12 @@ public struct DashboardView: View {
     @State private var showDirectErrorAlert = false
     @State private var directErrorMessage: String? = nil
     
-    private static let projectMark = Bundle.module.url(forResource: "CreateVideoMark", withExtension: "png").flatMap(NSImage.init(contentsOf:)) ?? NSApp.applicationIconImage!
+    private static let projectMark: NSImage = {
+        let mark = Bundle.module.url(forResource: "CreateVideo", withExtension: "svg")
+            .flatMap(NSImage.init(contentsOf:)) ?? NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+        mark.size = NSSize(width: 26, height: 26)
+        return mark
+    }()
 
     public init() {}
     
@@ -39,7 +44,7 @@ public struct DashboardView: View {
         NavigationSplitView {
             VStack(alignment:.leading,spacing:5) {
                 HStack(spacing:8) {
-                    Image(nsImage: Self.projectMark).resizable().frame(width:26,height:26)
+                    Image(nsImage: Self.projectMark).interpolation(.high).accessibilityHidden(true)
                     Text("CreateVideo").font(Studio.font(18,.semibold))
                 }.padding(.bottom,10)
                 Divider()

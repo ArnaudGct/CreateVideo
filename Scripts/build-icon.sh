@@ -32,4 +32,3 @@ payload = b"".join(chunks)
 (stage / "AppIcon.icns").write_bytes(struct.pack(">4sI", b"icns", len(payload) + 8) + payload)
 PACK
 cp "$stage/AppIcon.icns" AppIcon.icns
-cp "$stage/CreateVideo.iconset/icon_128x128.png" Resources/CreateVideoMark.png

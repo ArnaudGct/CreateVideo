@@ -18,7 +18,7 @@ let package = Package(
                 "CreateVideo-v1.0.1.dmg",
                 "CreateVideo-v1.2.1.dmg",
                 "CreateVideo.app",
-                "Resources/CreateVideo.svg", "README.md", "Scripts", "Tests", "Livraison", "AGENTS.md"
+                "README.md", "Scripts", "Tests", "Livraison", "AGENTS.md"
             ],
             sources: [
                 "Models",
@@ -28,7 +28,7 @@ let package = Package(
                 "CreateVideoApp.swift"
             ],
             resources: [
-                .copy("Resources/CreateVideoMark.png"), .copy("Resources/Template_Montage_Video"), .copy("Resources/Outfit.ttf"), .copy("Resources/Outfit-OFL.txt")
+                .copy("Resources/CreateVideo.svg"), .copy("Resources/Template_Montage_Video"), .copy("Resources/Outfit.ttf"), .copy("Resources/Outfit-OFL.txt")
             ]
         ),
         .testTarget(name: "AppTests", dependencies: ["App"], path: "Tests")
